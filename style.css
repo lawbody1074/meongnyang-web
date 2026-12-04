@@ -52,6 +52,12 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .trow{display:flex;align-items:center;justify-content:space-between}
 .pill{height:36px;padding:0 14px;border-radius:10px;background:var(--navy2);color:#fff;font-size:14px;font-weight:700;display:inline-flex;align-items:center;gap:6px}
 .timer{text-align:center;font-size:60px;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums}
+.ring{position:relative;width:116px;height:116px;margin:2px auto 0;display:grid;place-items:center}
+.ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:6}
+.ring .rt{stroke:var(--navy2)}
+.ring .rp{stroke:var(--navy);stroke-linecap:round;transition:stroke-dasharray .1s linear}
+.ring .timer{font-size:50px}
 .count{text-align:center;font-size:22px;font-weight:800;color:#F6D9CC}
 .hint{text-align:center;font-size:14px;color:#D9BBAE;min-height:20px}
 .pad{flex:1;min-height:200px;border-radius:28px;background:var(--navy2);display:grid;place-items:center;font-size:26px;font-weight:800;text-align:center;line-height:1.4;user-select:none;touch-action:manipulation;transition:transform .08s,background .15s}
@@ -109,3 +115,4 @@ input[type=text]{width:100%;height:46px;border:1px solid var(--line);border-radi
 .petwrap{position:relative;height:104px;width:100%;max-width:200px;margin:0 auto}
 .petwrap .sprite{position:absolute;inset:0;margin:auto;aspect-ratio:659/376;height:100%;background:url(pet-dog-breath.png) 0 0/100% 600% no-repeat;pointer-events:none}
 .petwrap svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.ring .rp[stroke-dasharray="0 100"]{opacity:0}

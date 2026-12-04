@@ -263,7 +263,8 @@ function tapMode(el) {
   let dur = D.prefs.dur, taps = [], startAt = 0, timer = null, done = false;
   el.innerHTML = `
     <div class="trow"><span class="hint" style="text-align:left">숨 쉴 때마다 톡</span><button class="pill" id="dur">${dur}초 ▾</button></div>
-    <div class="timer" id="tm">${dur}</div>
+    <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" class="rt"/><circle cx="50" cy="50" r="45" class="rp" id="rp" pathLength="100" stroke-dasharray="0 100"/></svg>
+      <div class="timer" id="tm">${dur}</div></div>
     <div class="count" id="ct">0번</div>
     ${petSVG(D.pet.cat)}
     <div class="pad" id="pad">톡</div>`;
@@ -293,6 +294,7 @@ function tapMode(el) {
       startAt = now; keepOn(true);
       timer = setInterval(() => {
         const left = dur * 1000 - (performance.now() - startAt);
+        $('#rp')?.setAttribute('stroke-dasharray', `${Math.min(100, 100 - left / dur / 10)} 100`);
         if (left <= 0) finish(); else tm.textContent = Math.ceil(left / 1000);
       }, 100);
     }
