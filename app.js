@@ -201,28 +201,28 @@ function guide() {
 
 // ---------- 탭 ----------
 function petSVG(cat) {
-  // 옆으로 길게 엎드려 자는 아이 (선 그림). 숨 쉴 때 등이 부풀어 오름
+  // 엎드려 자는 아이 (선 그림): 머리는 크고 둥글게, 몸통은 작게. 숨 쉴 때 등이 부풀어 오름
   const L = '#F6D9CC', F = '#4A332C';
   const head = cat
-    ? `<path d="M96 96 C96 72 84 58 64 58 C44 58 32 72 32 96 Z" fill="${F}" stroke="${L}" stroke-width="3.2" stroke-linejoin="round"/>
-       <path d="M44 64 L46 46 L58 59 M70 59 L82 47 L84 66" fill="${F}" stroke="${L}" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
-       <path d="M44 78 q5 4 10 0" stroke="${L}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-       <path d="M36 86 h-8 M36 90 l-7 3" stroke="${L}" stroke-width="1.8" stroke-linecap="round" opacity=".8"/>
-       <circle cx="37" cy="84" r="2.2" fill="${L}"/>`
-    // 강아지: 앞으로 나온 주둥이 + 축 처진 귀 + 감은 눈
-    : `<path d="M98 96 C98 72 86 56 66 56 C52 56 44 62 40 68 C28 68 16 72 14 82 C12 92 18 96 28 96 Z" fill="${F}" stroke="${L}" stroke-width="3.2" stroke-linejoin="round"/>
-       <ellipse cx="15" cy="80" rx="4.6" ry="3.6" fill="${L}"/>
-       <path d="M22 89 q6 3 12 -1" stroke="${L}" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-       <path d="M48 74 q6 5 12 0" stroke="${L}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-       <path d="M64 58 C78 54 90 62 90 76 C90 88 80 90 76 82 C72 74 70 66 64 58 Z" fill="${F}" stroke="${L}" stroke-width="3" stroke-linejoin="round"/>`;
-  return `<svg class="pet" viewBox="0 0 300 108" id="pet">
-    <path d="M6 97 H296" stroke="${L}" stroke-width="2" opacity=".35" stroke-linecap="round"/>
-    <path d="M280 94 C296 92 300 102 290 106" stroke="${L}" stroke-width="3.2" fill="none" stroke-linecap="round"/>
-    <g id="belly" style="transform-origin:180px 97px;transition:transform .5s cubic-bezier(.3,1.4,.5,1)">
-      <path d="M84 97 C80 62 114 30 182 30 C250 30 284 62 284 97" fill="${F}" stroke="${L}" stroke-width="3.4" stroke-linecap="round"/>
-      <path d="M222 97 C222 80 250 74 262 97" fill="none" stroke="${L}" stroke-width="3" stroke-linecap="round"/></g>
+    ? `<path d="M112 97 C116 70 104 40 72 38 C44 36 26 56 26 76 C26 88 32 97 40 97 Z" fill="${F}" stroke="${L}" stroke-width="3.2" stroke-linejoin="round"/>
+       <path d="M36 54 L34 30 L56 42 M84 42 L104 30 L104 56" fill="${F}" stroke="${L}" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+       <path d="M44 70 q6 5 12 0" stroke="${L}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+       <circle cx="32" cy="78" r="2.6" fill="${L}"/>
+       <path d="M30 86 h-10 M30 90 l-9 4" stroke="${L}" stroke-width="1.8" stroke-linecap="round" opacity=".8"/>`
+    // 강아지: 크고 둥근 머리 + 짧고 둥근 주둥이 + 동그란 처진 귀 + 감은 눈
+    : `<path d="M114 97 C120 66 104 34 70 32 C44 30 28 46 26 62 C16 64 8 72 10 82 C12 92 22 97 34 97 Z" fill="${F}" stroke="${L}" stroke-width="3.2" stroke-linejoin="round"/>
+       <path d="M78 40 C100 34 116 52 112 74 C108 90 94 92 88 84 C82 74 84 54 78 40 Z" fill="${F}" stroke="${L}" stroke-width="3" stroke-linejoin="round"/>
+       <path d="M42 64 q7 6 14 0" stroke="${L}" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+       <ellipse cx="13" cy="76" rx="5.5" ry="4.5" fill="${L}"/>
+       <path d="M16 87 q7 4 14 -1" stroke="${L}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
+  return `<svg class="pet" viewBox="0 0 260 108" id="pet">
+    <path d="M4 97 H256" stroke="${L}" stroke-width="2" opacity=".35" stroke-linecap="round"/>
+    <path d="M236 94 C252 92 256 102 246 106" stroke="${L}" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+    <g id="belly" style="transform-origin:170px 97px;transition:transform .5s cubic-bezier(.3,1.4,.5,1)">
+      <path d="M96 97 C94 66 124 46 170 46 C214 46 240 68 240 97" fill="${F}" stroke="${L}" stroke-width="3.4" stroke-linecap="round"/>
+      <path d="M196 97 C196 82 218 78 226 97" fill="none" stroke="${L}" stroke-width="3" stroke-linecap="round"/></g>
     ${head}
-    <text x="40" y="40" fill="${L}" font-size="14" font-weight="800" opacity=".7" font-family="sans-serif">z<tspan font-size="10" dy="-6">z</tspan><tspan font-size="8" dy="-5">z</tspan>
+    <text x="60" y="22" fill="${L}" font-size="14" font-weight="800" opacity=".7" font-family="sans-serif">z<tspan font-size="10" dy="-6">z</tspan><tspan font-size="8" dy="-5">z</tspan>
       <animate attributeName="opacity" values=".8;.2;.8" dur="3s" repeatCount="indefinite"/></text>
     <g id="plus"></g></svg>`;
 }
@@ -231,12 +231,12 @@ function petBreathe() {
   b.style.transform = 'scaleY(1.14)';
   setTimeout(() => b.style.transform = 'scaleY(1)', 380);
   const g = $('#plus'), t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-  t.setAttribute('x', 190 + (Math.random() * 20 - 10)); t.setAttribute('y', 26);
+  t.setAttribute('x', 172 + (Math.random() * 20 - 10)); t.setAttribute('y', 36);
   t.setAttribute('fill', '#7FD1A8'); t.setAttribute('font-size', '17'); t.setAttribute('font-weight', '800');
   t.textContent = '+1'; g.appendChild(t);
   const st = performance.now();
   (function f(now) { const p = (now - st) / 900; if (p >= 1) { t.remove(); return; }
-    t.setAttribute('y', 26 - p * 22); t.setAttribute('opacity', 1 - p); requestAnimationFrame(f); })(st);
+    t.setAttribute('y', 36 - p * 24); t.setAttribute('opacity', 1 - p); requestAnimationFrame(f); })(st);
 }
 
 function tapMode(el) {
