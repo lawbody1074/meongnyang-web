@@ -77,6 +77,11 @@ window.addEventListener('popstate', () => {
   if (cur !== 'home') { if (cleanup) { cleanup(); cleanup = null; } document.body.classList.remove('night'); home(); }
 });
 let cur = 'home';
+window.__mncBack = () => {
+  if (!sheet.hidden) { closeSheet(); return true; }
+  if (cur !== 'home') { if (cleanup) { cleanup(); cleanup = null; } document.body.classList.remove('night'); home(); return true; }
+  return false;
+};
 
 // ================= 첫 화면 =================
 function home() {
@@ -196,32 +201,42 @@ function guide() {
 
 // ---------- 탭 ----------
 function petSVG(cat) {
-  const ear = cat
-    ? `<path d="M30 40 L35 22 L44 34 Z M46 33 L56 21 L59 39 Z" fill="#C99A62"/>`
-    : `<ellipse cx="48" cy="40" rx="9" ry="13" fill="#C99A62" transform="rotate(20 48 40)"/>`;
-  return `<svg class="pet" viewBox="0 0 220 92" id="pet">
-    <rect x="30" y="74" width="160" height="12" rx="6" fill="#4A332C"/>
-    <path d="M170 70 Q188 70 182 50" stroke="#C99A62" stroke-width="7" fill="none" stroke-linecap="round"/>
-    <g id="belly" style="transform-origin:112px 76px;transition:transform .45s cubic-bezier(.3,1.4,.5,1)">
-      <ellipse cx="112" cy="58" rx="58" ry="19" fill="#F3D9B1"/>
-      <ellipse cx="128" cy="46" rx="22" ry="7" fill="#C99A62" opacity=".75"/></g>
-    <circle cx="48" cy="56" r="19" fill="#F3D9B1"/>${ear}
-    <path d="M36 56 q4 4 8 0" stroke="#6B4A2B" stroke-width="2" fill="none" stroke-linecap="round"/>
-    <circle cx="31" cy="62" r="2.6" fill="#6B4A2B"/>
-    <text x="62" y="26" fill="#F6D9CC" font-size="13" font-weight="700" opacity=".7"><animate attributeName="y" values="30;16;30" dur="3s" repeatCount="indefinite"/><animate attributeName="opacity" values=".8;0;.8" dur="3s" repeatCount="indefinite"/>z</text>
+  // 옆으로 길게 엎드려 자는 아이 (선 그림). 숨 쉴 때 등이 부풀어 오름
+  const L = '#F6D9CC', F = '#4A332C';
+  const head = cat
+    ? `<path d="M96 96 C96 72 84 58 64 58 C44 58 32 72 32 96 Z" fill="${F}" stroke="${L}" stroke-width="3.2" stroke-linejoin="round"/>
+       <path d="M44 64 L46 46 L58 59 M70 59 L82 47 L84 66" fill="${F}" stroke="${L}" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+       <path d="M44 78 q5 4 10 0" stroke="${L}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+       <path d="M36 86 h-8 M36 90 l-7 3" stroke="${L}" stroke-width="1.8" stroke-linecap="round" opacity=".8"/>
+       <circle cx="37" cy="84" r="2.2" fill="${L}"/>`
+    // 강아지: 앞으로 나온 주둥이 + 축 처진 귀 + 감은 눈
+    : `<path d="M98 96 C98 72 86 56 66 56 C52 56 44 62 40 68 C28 68 16 72 14 82 C12 92 18 96 28 96 Z" fill="${F}" stroke="${L}" stroke-width="3.2" stroke-linejoin="round"/>
+       <ellipse cx="15" cy="80" rx="4.6" ry="3.6" fill="${L}"/>
+       <path d="M22 89 q6 3 12 -1" stroke="${L}" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+       <path d="M48 74 q6 5 12 0" stroke="${L}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+       <path d="M64 58 C78 54 90 62 90 76 C90 88 80 90 76 82 C72 74 70 66 64 58 Z" fill="${F}" stroke="${L}" stroke-width="3" stroke-linejoin="round"/>`;
+  return `<svg class="pet" viewBox="0 0 300 108" id="pet">
+    <path d="M6 97 H296" stroke="${L}" stroke-width="2" opacity=".35" stroke-linecap="round"/>
+    <path d="M280 94 C296 92 300 102 290 106" stroke="${L}" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+    <g id="belly" style="transform-origin:180px 97px;transition:transform .5s cubic-bezier(.3,1.4,.5,1)">
+      <path d="M84 97 C80 62 114 30 182 30 C250 30 284 62 284 97" fill="${F}" stroke="${L}" stroke-width="3.4" stroke-linecap="round"/>
+      <path d="M222 97 C222 80 250 74 262 97" fill="none" stroke="${L}" stroke-width="3" stroke-linecap="round"/></g>
+    ${head}
+    <text x="40" y="40" fill="${L}" font-size="14" font-weight="800" opacity=".7" font-family="sans-serif">z<tspan font-size="10" dy="-6">z</tspan><tspan font-size="8" dy="-5">z</tspan>
+      <animate attributeName="opacity" values=".8;.2;.8" dur="3s" repeatCount="indefinite"/></text>
     <g id="plus"></g></svg>`;
 }
 function petBreathe() {
   const b = $('#belly'); if (!b) return;
-  b.style.transform = 'scaleY(1.22)';
+  b.style.transform = 'scaleY(1.14)';
   setTimeout(() => b.style.transform = 'scaleY(1)', 380);
   const g = $('#plus'), t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-  t.setAttribute('x', 140 + (Math.random() * 16 - 8)); t.setAttribute('y', 36);
+  t.setAttribute('x', 190 + (Math.random() * 20 - 10)); t.setAttribute('y', 26);
   t.setAttribute('fill', '#7FD1A8'); t.setAttribute('font-size', '17'); t.setAttribute('font-weight', '800');
   t.textContent = '+1'; g.appendChild(t);
   const st = performance.now();
   (function f(now) { const p = (now - st) / 900; if (p >= 1) { t.remove(); return; }
-    t.setAttribute('y', 36 - p * 30); t.setAttribute('opacity', 1 - p); requestAnimationFrame(f); })(st);
+    t.setAttribute('y', 26 - p * 22); t.setAttribute('opacity', 1 - p); requestAnimationFrame(f); })(st);
 }
 
 function tapMode(el) {

@@ -56,7 +56,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .hint{text-align:center;font-size:14px;color:#D9BBAE;min-height:20px}
 .pad{flex:1;min-height:200px;border-radius:28px;background:var(--navy2);display:grid;place-items:center;font-size:26px;font-weight:800;text-align:center;line-height:1.4;user-select:none;touch-action:manipulation;transition:transform .08s,background .15s}
 .pad.hit{transform:scale(.98);background:#5A3E35}
-.pet{height:92px;display:block;margin:0 auto}
+.pet{height:96px;width:100%;max-width:330px;display:block;margin:0 auto}
 
 /* 영상 */
 .cam{position:relative;border-radius:18px;overflow:hidden;background:#000;flex:1;min-height:260px;display:grid;place-items:center}
