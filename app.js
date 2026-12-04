@@ -122,7 +122,7 @@ function spark(rs) {
   const pts = rs.map((r, i) => `${x(i).toFixed(1)},${y(r.bpm).toFixed(1)}`).join(' ');
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:46px;margin-top:8px">
     <line x1="0" x2="${W}" y1="${y(30)}" y2="${y(30)}" stroke="#2E9E6B" stroke-dasharray="4 4" stroke-width="1"/>
-    <polyline points="${pts}" fill="none" stroke="#2B4C7E" stroke-width="2.2" stroke-linejoin="round"/>
+    <polyline points="${pts}" fill="none" stroke="#E9694A" stroke-width="2.2" stroke-linejoin="round"/>
     ${rs.map((r, i) => `<circle cx="${x(i)}" cy="${y(r.bpm)}" r="3.2" fill="${['#2E9E6B', '#D9822B', '#C9362B'][level(r.bpm)]}"/>`).join('')}</svg>`;
 }
 
@@ -200,7 +200,7 @@ function petSVG(cat) {
     ? `<path d="M30 40 L35 22 L44 34 Z M46 33 L56 21 L59 39 Z" fill="#C99A62"/>`
     : `<ellipse cx="48" cy="40" rx="9" ry="13" fill="#C99A62" transform="rotate(20 48 40)"/>`;
   return `<svg class="pet" viewBox="0 0 220 92" id="pet">
-    <rect x="30" y="74" width="160" height="12" rx="6" fill="#1E3A63"/>
+    <rect x="30" y="74" width="160" height="12" rx="6" fill="#4A332C"/>
     <path d="M170 70 Q188 70 182 50" stroke="#C99A62" stroke-width="7" fill="none" stroke-linecap="round"/>
     <g id="belly" style="transform-origin:112px 76px;transition:transform .45s cubic-bezier(.3,1.4,.5,1)">
       <ellipse cx="112" cy="58" rx="58" ry="19" fill="#F3D9B1"/>
@@ -208,7 +208,7 @@ function petSVG(cat) {
     <circle cx="48" cy="56" r="19" fill="#F3D9B1"/>${ear}
     <path d="M36 56 q4 4 8 0" stroke="#6B4A2B" stroke-width="2" fill="none" stroke-linecap="round"/>
     <circle cx="31" cy="62" r="2.6" fill="#6B4A2B"/>
-    <text x="62" y="26" fill="#C3D2EA" font-size="13" font-weight="700" opacity=".7"><animate attributeName="y" values="30;16;30" dur="3s" repeatCount="indefinite"/><animate attributeName="opacity" values=".8;0;.8" dur="3s" repeatCount="indefinite"/>z</text>
+    <text x="62" y="26" fill="#F6D9CC" font-size="13" font-weight="700" opacity=".7"><animate attributeName="y" values="30;16;30" dur="3s" repeatCount="indefinite"/><animate attributeName="opacity" values=".8;0;.8" dur="3s" repeatCount="indefinite"/>z</text>
     <g id="plus"></g></svg>`;
 }
 function petBreathe() {
@@ -302,8 +302,8 @@ function waveSVG(w, peaks) {
   const W = 320, H = 90, mx = Math.max(1e-9, ...w.map(Math.abs)), step = Math.max(1, Math.floor(w.length / 320));
   const x = i => 4 + (W - 8) * i / (w.length - 1), y = v => H / 2 - v / mx * (H / 2 - 8);
   let d = ''; for (let i = 0; i < w.length; i += step) d += (d ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(w[i]).toFixed(1);
-  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:90px"><line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" stroke="#D5DEEA"/>
-    <path d="${d}" fill="none" stroke="#2B4C7E" stroke-width="2"/>${peaks.map(p => `<circle cx="${x(p)}" cy="${y(w[p])}" r="4.5" fill="#2E9E6B"/>`).join('')}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:90px"><line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" stroke="#F1DDD2"/>
+    <path d="${d}" fill="none" stroke="#E9694A" stroke-width="2"/>${peaks.map(p => `<circle cx="${x(p)}" cy="${y(w[p])}" r="4.5" fill="#2E9E6B"/>`).join('')}</svg>`;
 }
 
 // ---------- 병원에 보내기 ----------
@@ -470,7 +470,7 @@ function videoMode(el) {
   };
 }
 function torchIcon(on) {
-  const c = on ? '#3A2A00' : '#C3D2EA';
+  const c = on ? '#3A2A00' : '#F6D9CC';
   return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
     <path d="M7 3h10l-2 6H9z" fill="${on ? c : 'none'}"/><path d="M9 9h6v11a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z"/>
     ${on ? '<path d="M12 0.5v1.2M5 1.5l1 1M19 1.5l-1 1"/>' : '<path d="M3 3l18 18"/>'}</svg>`;
@@ -517,11 +517,11 @@ function chart(rs) {
     <rect x="${L}" y="${y(30)}" width="${R - L}" height="${B - y(30)}" fill="#2E9E6B" opacity=".08"/>
     <line x1="${L}" x2="${R}" y1="${y(30)}" y2="${y(30)}" stroke="#2E9E6B" stroke-dasharray="5 4"/>
     <line x1="${L}" x2="${R}" y1="${y(40)}" y2="${y(40)}" stroke="#C9362B" stroke-dasharray="5 4"/>
-    <text x="2" y="${y(30) + 4}" font-size="11" fill="#5A6982">30</text><text x="2" y="${y(40) + 4}" font-size="11" fill="#5A6982">40</text>
-    <polyline points="${rs.map((r, i) => x(i) + ',' + y(r.bpm)).join(' ')}" fill="none" stroke="#2B4C7E" stroke-width="2.4"/>
+    <text x="2" y="${y(30) + 4}" font-size="11" fill="#8C7167">30</text><text x="2" y="${y(40) + 4}" font-size="11" fill="#8C7167">40</text>
+    <polyline points="${rs.map((r, i) => x(i) + ',' + y(r.bpm)).join(' ')}" fill="none" stroke="#E9694A" stroke-width="2.4"/>
     ${rs.map((r, i) => `<circle cx="${x(i)}" cy="${y(r.bpm)}" r="4.5" fill="${['#2E9E6B', '#D9822B', '#C9362B'][level(r.bpm)]}"/>`).join('')}
-    <text x="${x(0)}" y="${H - 5}" font-size="11" fill="#5A6982" text-anchor="middle">${when(rs[0].t).split(' ')[0]}</text>
-    ${rs.length > 1 ? `<text x="${x(rs.length - 1)}" y="${H - 5}" font-size="11" fill="#5A6982" text-anchor="middle">${when(rs[rs.length - 1].t).split(' ')[0]}</text>` : ''}</svg>`;
+    <text x="${x(0)}" y="${H - 5}" font-size="11" fill="#8C7167" text-anchor="middle">${when(rs[0].t).split(' ')[0]}</text>
+    ${rs.length > 1 ? `<text x="${x(rs.length - 1)}" y="${H - 5}" font-size="11" fill="#8C7167" text-anchor="middle">${when(rs[rs.length - 1].t).split(' ')[0]}</text>` : ''}</svg>`;
 }
 
 // ================= 시작 =================
