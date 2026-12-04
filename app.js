@@ -2,6 +2,13 @@
 (() => {
 'use strict';
 const A = window.Android || null;              // 앱 안에서만 있음
+// 앱 안에서는 상태바(위)·내비바(아래) 높이만큼 여백 (앱이 알려주면 그 값, 아니면 S23 기준 값)
+if (A) {
+  let top = 36, bot = 44;
+  try { if (A.insets) { const v = String(A.insets()).split(',').map(Number); if (v[0] >= 0) { top = v[0]; bot = v[1]; } } } catch (e) {}
+  document.documentElement.style.setProperty('--top', top + 'px');
+  document.documentElement.style.setProperty('--bot', bot + 'px');
+}
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
