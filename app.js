@@ -85,12 +85,7 @@ function home() {
   app.innerHTML = `
   <div class="bar"><h1>멍냥체크</h1><button class="ib" id="who" style="width:auto;padding:0 8px;font-size:14px">${esc(D.pet.name)} ✎</button></div>
   <div class="body">
-    <div class="row4">
-      <button class="tile on" id="tBreath"><span class="ic">🫁</span><b>호흡수</b></button>
-      <button class="tile off" data-soon><span class="ic">🩸</span><b>혈당</b></button>
-      <button class="tile off" data-soon><span class="ic">💊</span><b>투약</b></button>
-      <button class="tile off" data-soon><span class="ic">📒</span><b>건강기록</b></button>
-    </div>
+    ${tiles()}
     <div class="card" id="lastCard">
       <div class="lbl">최근 수면 호흡수 ${r ? '<a>기록 ›</a>' : ''}</div>
       ${r ? `<div class="big"><span class="n" style="color:${COL[level(r.bpm)]}">${r.bpm}</span><span class="u">회/분</span>
@@ -101,10 +96,24 @@ function home() {
     </div>
     <button class="cta" id="go">🫁 호흡수 재기</button>
   </div>`;
-  $('#tBreath').onclick = $('#go').onclick = () => go('measure');
+  $('#go').onclick = () => go('measure');
+  $('#tBreath') && ($('#tBreath').onclick = () => go('measure'));
   app.querySelectorAll('[data-soon]').forEach(b => b.onclick = () => toast('곧 추가될 기능이에요'));
   if (r) $('#lastCard').onclick = () => go('records');
   $('#who').onclick = settings;
+}
+
+// 기능 목록: 준비 중인 기능은 SHOW_SOON=true일 때만 보임 (출시 버전은 숨김)
+const SHOW_SOON = false;
+const FEATURES = [
+  { id: 'tBreath', ic: '🫁', name: '호흡수', ready: true },
+  { ic: '🩸', name: '혈당' }, { ic: '💊', name: '투약' }, { ic: '📒', name: '건강기록' }];
+function tiles() {
+  const list = FEATURES.filter(f => f.ready || SHOW_SOON);
+  if (list.length < 2) return '';
+  return `<div class="row4">${list.map(f => f.ready
+    ? `<button class="tile on" id="${f.id}"><span class="ic">${f.ic}</span><b>${f.name}</b></button>`
+    : `<button class="tile off" data-soon><span class="ic">${f.ic}</span><b>${f.name}</b></button>`).join('')}</div>`;
 }
 
 function spark(rs) {
@@ -148,7 +157,7 @@ function measure() {
   <div class="bar"><button class="ib" id="back">‹</button><h1>수면 호흡수</h1>
     <button class="ib" id="toRec" title="기록">📊</button><button class="ib" id="help" title="재는 법">?</button></div>
   <div class="mbody">
-    <div class="seg"><button data-m="tap">👆 탭</button><button data-m="video">📷 영상 <small style="font-weight:500">테스트</small></button></div>
+    <div class="seg"><button data-m="tap">👆 탭</button><button data-m="video">📷 영상 <small style="font-weight:500">베타</small></button></div>
     <div id="mode" style="flex:1;display:flex;flex-direction:column;gap:8px"></div>
   </div>`;
   $('#back').onclick = () => history.back();
@@ -327,12 +336,14 @@ function videoMode(el) {
     <button class="cta" id="vgo">녹화하며 재기</button>`;
   const vid = $('#vid'), ov = $('#ov'), msg = $('#vmsg'), go = $('#vgo');
   const work = document.createElement('canvas'), wctx = work.getContext('2d', { willReadFrequently: true });
+  const gwork = document.createElement('canvas'), gctx = gwork.getContext('2d', { willReadFrequently: true });
+  let gref = null;
 
   if (!D.prefs.vnote) {
     openSheet(`<h2>영상으로 재기</h2>
       <div class="card" style="font-size:16px;line-height:1.8">📌 폰을 고정하고<br>💡 너무 어둡지 않게<br>🐾 가슴~배가 보이게</div>
-      <div class="card"><details><summary>아직 테스트 기능이에요</summary><p>
-      • 손떨림이 숨보다 커서 들고 찍으면 틀려요.<br>• 1m 안쪽에서, 옆으로 누운 아이의 가슴~배 옆면을 찍어요.<br>
+      <div class="card"><details><summary>아직 베타 기능이에요</summary><p>
+      • 폰이 살짝 흔들리는 건 앱이 보정하지만, 들고 찍으면 틀리기 쉬워요.<br>• 1m 안쪽에서, 옆으로 누운 아이의 가슴~배 옆면을 찍어요.<br>
       • 손전등은 아이가 깰 수 있어요.<br>• 털이 길거나 이불을 덮으면 덜 정확해요.<br>• 움찔·코골이는 숨으로 잘못 셀 수 있어요.<br>
       • 10초는 빠르지만 30초보다 덜 정확해요.<br>• 영상은 저장·전송하지 않아요.</p></details></div>
       <button class="cta" data-close>알겠어요</button>`, () => { D.prefs.vnote = true; save(); });
@@ -408,18 +419,29 @@ function videoMode(el) {
         prof.push([rp, cp, sum / (rp.length * cp.length)]);
       }
       if (!refs) refs = prof;
+      // 흔들림 기준: 화면 전체가 같이 밀린 양 (폰이 움직이면 전체가, 숨 쉬면 몸통만 움직임)
+      const GW = 120, GH = Math.max(40, Math.round(GW * vh / vw));
+      if (gwork.width !== GW || gwork.height !== GH) { gwork.width = GW; gwork.height = GH; }
+      gctx.drawImage(vid, 0, 0, vw, vh, 0, 0, GW, GH);
+      const gp = gctx.getImageData(0, 0, GW, GH).data, gr = new Float32Array(GH), gc = new Float32Array(GW);
+      for (let yy = 0, j = 0; yy < GH; yy++) for (let xx = 0; xx < GW; xx++, j += 4) { const v = gp[j] * .299 + gp[j + 1] * .587 + gp[j + 2] * .114; gr[yy] += v / GW; gc[xx] += v / GH; }
+      if (!gref) gref = [gr, gc];
+      const gdy = Breath.shift(gref[0], gr, 6) * vh / GH, gdx = Breath.shift(gref[1], gc, 6) * vw / GW; // 원본 픽셀 단위
+      const ky = sh / H, kx = sw / W; // 관심영역 축소 → 원본 픽셀
       const s = [(performance.now() - t0) / 1000];
       prof.forEach((p, b) => {
         const ms = Math.max(3, Math.min(8, Math.floor(Math.min(p[0].length, p[1].length) / 6)));
-        s.push(Breath.shift(refs[b][0], p[0], ms), Breath.shift(refs[b][1], p[1], ms), p[2]);
+        // 칸의 움직임에서 화면 전체 흔들림을 뺌 → 몸이 들썩이는 것만 남음
+        s.push(Breath.shift(refs[b][0], p[0], ms) * ky - gdy, Breath.shift(refs[b][1], p[1], ms) * kx - gdx, p[2]);
       });
+      s.push(gdy, gdx); // 흔들림 자체도 기록 (분석에서 숨 주기가 없으면 자동으로 안 쓰임)
       samples.push(s);
     }
     raf = vid.requestVideoFrameCallback ? vid.requestVideoFrameCallback(frame) : requestAnimationFrame(frame);
   }
   go.onclick = () => {
     if (rec || !stream) return;
-    rec = true; samples = []; refs = null; t0 = performance.now();
+    rec = true; samples = []; refs = null; gref = null; t0 = performance.now();
     go.textContent = '재는 중…'; go.style.opacity = .6; msg.textContent = '폰을 움직이지 마세요'; draw(); keepOn(true);
     frame();
     timer = setInterval(() => {
