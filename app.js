@@ -200,10 +200,19 @@ function guide() {
 }
 
 // ---------- 탭 ----------
+// 강아지 3종: 호흡수 화면을 열 때마다 하나를 무작위로 (6장 그림, 숨 쉬는 부분만 부풂)
+const PETS = [
+  { src: 'pet-dog-breath.png', w: 659, h: 376, x: 470, y: 80, fs: 64 },   // 엎드린 강아지
+  { src: 'pet-dog-side.png', w: 1074, h: 392, x: 520, y: 70, fs: 95 },    // 옆으로 누운 강아지
+  { src: 'pet-dog-belly.png', w: 922, h: 519, x: 560, y: 140, fs: 88 },   // 발라당 강아지
+];
+let PET = PETS[0];
 function petSVG(cat) {
-  // 강아지: 미리 만든 6장 그림(등만 점점 부풂)을 차례로 보여줌
-  if (!cat) return `<div class="petwrap" id="pet"><div id="belly" class="sprite"></div>
-    <svg viewBox="0 0 659 376"><g id="plus"></g></svg></div>`;
+  if (!cat) {
+    PET = PETS[Math.floor(Math.random() * PETS.length)];
+    return `<div class="petwrap" id="pet"><div id="belly" class="sprite" style="background-image:url(${PET.src});aspect-ratio:${PET.w}/${PET.h};height:${Math.min(100, 200 * PET.h / PET.w / 104 * 100).toFixed(1)}%"></div>
+    <svg viewBox="0 0 ${PET.w} ${PET.h}"><g id="plus"></g></svg></div>`;
+  }
   // 엎드려 자는 아이 (선 그림): 머리는 크고 둥글게, 몸통은 작게. 숨 쉴 때 등이 부풀어 오름
   const L = '#F6D9CC', F = '#4A332C';
   const head = cat
@@ -241,13 +250,13 @@ function petBreathe() {
     setTimeout(() => b.style.transform = 'scaleY(1)', 380);
   }
   const g = $('#plus'), t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-  const X = img ? 470 : 172, Y = img ? 80 : 36, FS = img ? 64 : 17;
+  const X = img ? PET.x : 172, Y = img ? PET.y : 36, FS = img ? PET.fs : 17;
   t.setAttribute('x', X + (Math.random() * 20 - 10)); t.setAttribute('y', Y);
   t.setAttribute('fill', '#7FD1A8'); t.setAttribute('font-size', FS); t.setAttribute('font-weight', '800');
   t.textContent = '+1'; g.appendChild(t);
   const st = performance.now();
   (function f(now) { const p = (now - st) / 900; if (p >= 1) { t.remove(); return; }
-    t.setAttribute('y', Y - p * (img ? 60 : 24)); t.setAttribute('opacity', 1 - p); requestAnimationFrame(f); })(st);
+    t.setAttribute('y', Y - p * (img ? FS * 0.94 : 24)); t.setAttribute('opacity', 1 - p); requestAnimationFrame(f); })(st);
 }
 
 function tapMode(el) {
