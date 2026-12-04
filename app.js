@@ -202,11 +202,13 @@ function guide() {
 // ---------- 탭 ----------
 // 강아지 3종: 호흡수 화면을 열 때마다 하나를 무작위로 (6장 그림, 숨 쉬는 부분만 부풂)
 const PETS = [
-  { src: 'pet-dog-breath.png', w: 659, h: 376, x: 470, y: 80, fs: 64 },   // 엎드린 강아지
-  { src: 'pet-dog-side.png', w: 1074, h: 392, x: 520, y: 70, fs: 95, zoom: 1.4 },    // 옆으로 누운 강아지
-  { src: 'pet-dog-belly.png', w: 922, h: 519, x: 560, y: 140, fs: 88 },   // 발라당 강아지
+  { src: 'pet-dog-breath.webp', w: 659, h: 376, x: 470, y: 80, fs: 64 },   // 엎드린 강아지
+  { src: 'pet-dog-side.webp', w: 1074, h: 392, x: 520, y: 70, fs: 95, zoom: 1.4 },    // 옆으로 누운 강아지
+  { src: 'pet-dog-belly.webp', w: 922, h: 519, x: 560, y: 140, fs: 88 },   // 발라당 강아지
 ];
 let PET = PETS[0];
+// 앱 켜자마자 세 강아지를 미리 받아 두기 (화면 열 때 바로 보이게)
+const PET_IMGS = PETS.map(p => { const i = new Image(); i.src = p.src; i.decode?.().catch(() => {}); return i; });
 function petSVG(cat) {
   if (!cat) {
     PET = PETS[Math.floor(Math.random() * PETS.length)];
