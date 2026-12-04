@@ -201,6 +201,8 @@ function guide() {
 
 // ---------- 탭 ----------
 function petSVG(cat) {
+  if (!cat) return `<div class="petwrap" id="pet"><img id="belly" src="pet-dog.png" alt="" draggable="false">
+    <svg viewBox="0 0 659 376"><g id="plus"></g></svg></div>`;
   // 엎드려 자는 아이 (선 그림): 머리는 크고 둥글게, 몸통은 작게. 숨 쉴 때 등이 부풀어 오름
   const L = '#F6D9CC', F = '#4A332C';
   const head = cat
@@ -228,15 +230,17 @@ function petSVG(cat) {
 }
 function petBreathe() {
   const b = $('#belly'); if (!b) return;
-  b.style.transform = 'scaleY(1.14)';
-  setTimeout(() => b.style.transform = 'scaleY(1)', 380);
+  const img = b.tagName === 'IMG';
+  b.style.transform = img ? 'scale(1.025,1.09)' : 'scaleY(1.14)';
+  setTimeout(() => b.style.transform = img ? 'scale(1,1)' : 'scaleY(1)', 380);
   const g = $('#plus'), t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-  t.setAttribute('x', 172 + (Math.random() * 20 - 10)); t.setAttribute('y', 36);
-  t.setAttribute('fill', '#7FD1A8'); t.setAttribute('font-size', '17'); t.setAttribute('font-weight', '800');
+  const X = img ? 190 : 172, Y = img ? 80 : 36, FS = img ? 64 : 17;
+  t.setAttribute('x', X + (Math.random() * 20 - 10)); t.setAttribute('y', Y);
+  t.setAttribute('fill', '#7FD1A8'); t.setAttribute('font-size', FS); t.setAttribute('font-weight', '800');
   t.textContent = '+1'; g.appendChild(t);
   const st = performance.now();
   (function f(now) { const p = (now - st) / 900; if (p >= 1) { t.remove(); return; }
-    t.setAttribute('y', 36 - p * 24); t.setAttribute('opacity', 1 - p); requestAnimationFrame(f); })(st);
+    t.setAttribute('y', Y - p * (img ? 60 : 24)); t.setAttribute('opacity', 1 - p); requestAnimationFrame(f); })(st);
 }
 
 function tapMode(el) {
