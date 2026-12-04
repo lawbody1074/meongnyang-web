@@ -241,7 +241,7 @@ function petBreathe() {
     setTimeout(() => b.style.transform = 'scaleY(1)', 380);
   }
   const g = $('#plus'), t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-  const X = img ? 190 : 172, Y = img ? 80 : 36, FS = img ? 64 : 17;
+  const X = img ? 470 : 172, Y = img ? 80 : 36, FS = img ? 64 : 17;
   t.setAttribute('x', X + (Math.random() * 20 - 10)); t.setAttribute('y', Y);
   t.setAttribute('fill', '#7FD1A8'); t.setAttribute('font-size', FS); t.setAttribute('font-weight', '800');
   t.textContent = '+1'; g.appendChild(t);
