@@ -201,7 +201,8 @@ function guide() {
 
 // ---------- 탭 ----------
 function petSVG(cat) {
-  if (!cat) return `<div class="petwrap" id="pet"><img id="belly" src="pet-dog.png" alt="" draggable="false">
+  // 강아지: 미리 만든 6장 그림(등만 점점 부풂)을 차례로 보여줌
+  if (!cat) return `<div class="petwrap" id="pet"><div id="belly" class="sprite"></div>
     <svg viewBox="0 0 659 376"><g id="plus"></g></svg></div>`;
   // 엎드려 자는 아이 (선 그림): 머리는 크고 둥글게, 몸통은 작게. 숨 쉴 때 등이 부풀어 오름
   const L = '#F6D9CC', F = '#4A332C';
@@ -230,9 +231,15 @@ function petSVG(cat) {
 }
 function petBreathe() {
   const b = $('#belly'); if (!b) return;
-  const img = b.tagName === 'IMG';
-  b.style.transform = img ? 'scale(1.025,1.09)' : 'scaleY(1.14)';
-  setTimeout(() => b.style.transform = img ? 'scale(1,1)' : 'scaleY(1)', 380);
+  const img = b.classList.contains('sprite');
+  if (img) { // 0→5→0 장면을 약 0.7초 동안
+    const seq = [1, 2, 3, 4, 5, 5, 4, 3, 2, 1, 0]; let i = 0;
+    clearInterval(b._t);
+    b._t = setInterval(() => { b.style.backgroundPosition = `0 ${seq[i] * 20}%`; if (++i >= seq.length) clearInterval(b._t); }, 60);
+  } else {
+    b.style.transform = 'scaleY(1.14)';
+    setTimeout(() => b.style.transform = 'scaleY(1)', 380);
+  }
   const g = $('#plus'), t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
   const X = img ? 190 : 172, Y = img ? 80 : 36, FS = img ? 64 : 17;
   t.setAttribute('x', X + (Math.random() * 20 - 10)); t.setAttribute('y', Y);
