@@ -1,0 +1,502 @@
+/* 멍냥체크 웹 화면. 폰 앱(껍데기) 안에서는 window.Android 다리로 진동·저장·카톡을 씀 */
+(() => {
+'use strict';
+const A = window.Android || null;              // 앱 안에서만 있음
+const $ = (s, el = document) => el.querySelector(s);
+const app = $('#app');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// ================= 저장 =================
+const DEF = { pet: { name: '우리 아이', cat: false }, hospital: { name: '', ch: '' }, recs: [],
+  prefs: { dur: 30, vdur: 30, mode: 'tap', guide: false, vnote: false } };
+function load() {
+  let raw = null;
+  try { raw = A ? A.load() : localStorage.getItem('mnc'); } catch (e) {}
+  let d = {};
+  try { d = raw ? JSON.parse(raw) : {}; } catch (e) {}
+  return { pet: { ...DEF.pet, ...d.pet }, hospital: { ...DEF.hospital, ...d.hospital },
+    recs: Array.isArray(d.recs) ? d.recs : [], prefs: { ...DEF.prefs, ...d.prefs } };
+}
+let D = load();
+function save() {
+  const s = JSON.stringify(D);
+  try { A ? A.save(s) : localStorage.setItem('mnc', s); } catch (e) {}
+}
+
+// ================= 도구 =================
+const level = b => b <= 30 ? 0 : b <= 40 ? 1 : 2;
+const COL = ['var(--ok)', 'var(--warn)', 'var(--bad)'], BG = ['var(--okbg)', 'var(--warnbg)', 'var(--badbg)'];
+const SHORT = ['정상', '조금 높음', '높음'];
+const ADVICE = ['', '1시간 뒤 한 번 더 재보세요', '다시 재도 높으면 병원에 연락하세요'];
+const pad2 = n => String(n).padStart(2, '0');
+function when(t, long) {
+  const d = new Date(t), h = d.getHours(), ap = h < 12 ? '오전' : '오후', hh = h % 12 || 12;
+  const w = '일월화수목금토'[d.getDay()];
+  return long ? `${d.getMonth() + 1}월 ${d.getDate()}일 (${w}) ${ap} ${hh}:${pad2(d.getMinutes())}`
+              : `${d.getMonth() + 1}/${d.getDate()} ${ap} ${hh}:${pad2(d.getMinutes())}`;
+}
+function vibrate(ms) { try { A ? A.vibrate(ms) : navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
+let wake = null;
+function keepOn(on) {
+  try { if (A) { A.keepScreenOn(on); return; } } catch (e) {}
+  if (on && navigator.wakeLock) navigator.wakeLock.request('screen').then(w => wake = w).catch(() => {});
+  else if (wake) { wake.release(); wake = null; }
+}
+let toastT;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2600); }
+function avg7() {
+  const from = Date.now() - 7 * 864e5, r = D.recs.filter(x => x.t >= from && x.st !== 'awake');
+  return r.length ? Math.round(r.reduce((a, x) => a + x.bpm, 0) / r.length) : -1;
+}
+const last = () => D.recs[D.recs.length - 1];
+
+// ================= 시트 =================
+const sheet = $('#sheet'), sheetCard = $('#sheetCard');
+let onSheetClose = null;
+function openSheet(html, onClose) { sheetCard.innerHTML = html; sheet.hidden = false; onSheetClose = onClose || null; }
+function closeSheet() { sheet.hidden = true; const f = onSheetClose; onSheetClose = null; f && f(); }
+sheet.addEventListener('click', e => { if (e.target.hasAttribute('data-close')) closeSheet(); });
+
+// ================= 화면 이동 =================
+let cleanup = null;
+function go(name, opt) {
+  if (cleanup) { cleanup(); cleanup = null; }
+  document.body.classList.toggle('night', name === 'measure');
+  ({ home, measure, records })[name](opt);
+  if (history.state?.s !== name) history.pushState({ s: name }, '');
+}
+window.addEventListener('popstate', () => {
+  if (!sheet.hidden) { closeSheet(); history.pushState({ s: cur }, ''); return; }
+  if (cur !== 'home') { if (cleanup) { cleanup(); cleanup = null; } document.body.classList.remove('night'); home(); }
+});
+let cur = 'home';
+
+// ================= 첫 화면 =================
+function home() {
+  cur = 'home';
+  const r = last(), a = avg7();
+  app.innerHTML = `
+  <div class="bar"><h1>멍냥체크</h1><button class="ib" id="who" style="width:auto;padding:0 8px;font-size:14px">${esc(D.pet.name)} ✎</button></div>
+  <div class="body">
+    <div class="row4">
+      <button class="tile on" id="tBreath"><span class="ic">🫁</span><b>호흡수</b></button>
+      <button class="tile off" data-soon><span class="ic">🩸</span><b>혈당</b></button>
+      <button class="tile off" data-soon><span class="ic">💊</span><b>투약</b></button>
+      <button class="tile off" data-soon><span class="ic">📒</span><b>건강기록</b></button>
+    </div>
+    <div class="card" id="lastCard">
+      <div class="lbl">최근 수면 호흡수 ${r ? '<a>기록 ›</a>' : ''}</div>
+      ${r ? `<div class="big"><span class="n" style="color:${COL[level(r.bpm)]}">${r.bpm}</span><span class="u">회/분</span>
+        <span class="chip" style="color:${COL[level(r.bpm)]};background:${BG[level(r.bpm)]}">${SHORT[level(r.bpm)]}</span></div>
+        <div class="mute" style="margin-top:6px">${when(r.t)}${a > 0 ? ' · 7일 평균 ' + a + '회' : ''}</div>
+        ${D.recs.length > 1 ? spark(D.recs.slice(-14)) : ''}`
+      : `<div style="font-size:17px;font-weight:700">아직 기록이 없어요</div><div class="mute">호흡수를 눌러 재보세요</div>`}
+    </div>
+    <button class="cta" id="go">🫁 호흡수 재기</button>
+  </div>`;
+  $('#tBreath').onclick = $('#go').onclick = () => go('measure');
+  app.querySelectorAll('[data-soon]').forEach(b => b.onclick = () => toast('곧 추가될 기능이에요'));
+  if (r) $('#lastCard').onclick = () => go('records');
+  $('#who').onclick = settings;
+}
+
+function spark(rs) {
+  const W = 300, H = 46, max = Math.max(50, ...rs.map(r => r.bpm + 4));
+  const x = i => rs.length < 2 ? W / 2 : 6 + (W - 12) * i / (rs.length - 1), y = v => H - 4 - (H - 8) * v / max;
+  const pts = rs.map((r, i) => `${x(i).toFixed(1)},${y(r.bpm).toFixed(1)}`).join(' ');
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:46px;margin-top:8px">
+    <line x1="0" x2="${W}" y1="${y(30)}" y2="${y(30)}" stroke="#2E9E6B" stroke-dasharray="4 4" stroke-width="1"/>
+    <polyline points="${pts}" fill="none" stroke="#2B4C7E" stroke-width="2.2" stroke-linejoin="round"/>
+    ${rs.map((r, i) => `<circle cx="${x(i)}" cy="${y(r.bpm)}" r="3.2" fill="${['#2E9E6B', '#D9822B', '#C9362B'][level(r.bpm)]}"/>`).join('')}</svg>`;
+}
+
+// ================= 설정 =================
+function settings() {
+  openSheet(`
+    <h2>우리 아이 정보</h2>
+    <input type="text" id="sName" value="${esc(D.pet.name)}" placeholder="이름">
+    <div class="radio"><button id="sDog" class="${D.pet.cat ? '' : 'on'}">🐶 강아지</button><button id="sCat" class="${D.pet.cat ? 'on' : ''}">🐱 고양이</button></div>
+    <div class="lbl" style="margin:6px 0 -4px">다니는 병원 (선택)</div>
+    <input type="text" id="sHn" value="${esc(D.hospital.name)}" placeholder="병원 이름">
+    <input type="text" id="sHc" value="${D.hospital.ch ? 'pf.kakao.com/' + esc(D.hospital.ch) : ''}" placeholder="병원 카톡 채널 주소">
+    <details><summary style="font-size:14px;font-weight:500;color:var(--mute)">채널 주소는 어디서?</summary>
+      <p>병원 카카오톡 채널에서 '공유 → 링크 복사'를 누르면 나와요. 넣어두면 '병원에 보내기'가 그 병원 대화방으로 바로 열려요.</p></details>
+    <button class="cta" id="sOk">저장</button>`);
+  let cat = D.pet.cat;
+  $('#sDog').onclick = () => { cat = false; $('#sDog').classList.add('on'); $('#sCat').classList.remove('on'); };
+  $('#sCat').onclick = () => { cat = true; $('#sCat').classList.add('on'); $('#sDog').classList.remove('on'); };
+  $('#sOk').onclick = () => {
+    const n = $('#sName').value.trim(); if (n) D.pet.name = n;
+    D.pet.cat = cat;
+    D.hospital.name = $('#sHn').value.trim();
+    const m = $('#sHc').value.match(/_[A-Za-z0-9]+/); D.hospital.ch = m ? m[0] : '';
+    save(); closeSheet(); home();
+  };
+}
+
+// ================= 측정 =================
+function measure() {
+  cur = 'measure';
+  app.innerHTML = `
+  <div class="bar"><button class="ib" id="back">‹</button><h1>수면 호흡수</h1>
+    <button class="ib" id="toRec" title="기록">📊</button><button class="ib" id="help" title="재는 법">?</button></div>
+  <div class="mbody">
+    <div class="seg"><button data-m="tap">👆 탭</button><button data-m="video">📷 영상 <small style="font-weight:500">테스트</small></button></div>
+    <div id="mode" style="flex:1;display:flex;flex-direction:column;gap:8px"></div>
+  </div>`;
+  $('#back').onclick = () => history.back();
+  $('#toRec').onclick = () => go('records');
+  $('#help').onclick = guide;
+  const seg = app.querySelectorAll('.seg button');
+  const set = m => {
+    if (cleanup) { cleanup(); cleanup = null; }
+    D.prefs.mode = m; save();
+    seg.forEach(b => b.classList.toggle('on', b.dataset.m === m));
+    (m === 'video' ? videoMode : tapMode)($('#mode'));
+  };
+  seg.forEach(b => b.onclick = () => set(b.dataset.m));
+  set(D.prefs.mode === 'video' ? 'video' : 'tap');
+  if (!D.prefs.guide) guide();
+}
+
+function guide() {
+  const pet = D.pet.cat ? '고양이' : '강아지';
+  openSheet(`
+    <h2>재는 법</h2>
+    <div class="card"><div class="step"><span class="e">😴</span><details><summary>푹 잠들었을 때</summary>
+      <p>깨어 있을 때, 헥헥거릴 때, 꿈꾸며 움찔거릴 때는 재지 않아요. 하루 한 번 비슷한 시간에 재면 비교하기 좋아요.</p></details></div></div>
+    <div class="card"><div class="step"><span class="e">👀</span><details><summary>가슴이 오르내리는 걸 봐요</summary>
+      <p>${pet}가 옆으로 누워 잘 때 가슴과 배를 봐요. 불을 너무 밝게 켜거나 만지지 않아요.</p></details></div></div>
+    <div class="card"><div class="step"><span class="e">👆</span><details><summary>숨 쉴 때마다 톡</summary>
+      <p>가슴이 한 번 올라갔다 내려오면 1번이에요. 첫 숨에 누르면 시간이 시작되고, 계산은 앱이 해요.</p></details></div></div>
+    <div class="card leg">
+      <i style="background:var(--ok)"></i><b style="color:var(--ok)">30회 이하</b><span>정상</span>
+      <i style="background:var(--warn)"></i><b style="color:var(--warn)">31~40회</b><span>다시 재보기</span>
+      <i style="background:var(--bad)"></i><b style="color:var(--bad)">40회 넘음</b><span>병원에 연락</span></div>
+    <div class="card" style="background:var(--badbg);border:0"><details><summary style="color:var(--bad)">🚨 숨쉬기 힘들어하면 바로 병원</summary>
+      <p>· 입을 벌리고 힘들게 숨 쉴 때<br>· 앉아서 목을 빼고 숨 쉴 때<br>· 잇몸·혀가 파랗거나 하얗게 보일 때<br>· 기침이 갑자기 심해지거나 쓰러질 때</p></details></div>
+    <button class="cta" data-close>알겠어요</button>`, () => { D.prefs.guide = true; save(); });
+}
+
+// ---------- 탭 ----------
+function petSVG(cat) {
+  const ear = cat
+    ? `<path d="M30 40 L35 22 L44 34 Z M46 33 L56 21 L59 39 Z" fill="#C99A62"/>`
+    : `<ellipse cx="48" cy="40" rx="9" ry="13" fill="#C99A62" transform="rotate(20 48 40)"/>`;
+  return `<svg class="pet" viewBox="0 0 220 92" id="pet">
+    <rect x="30" y="74" width="160" height="12" rx="6" fill="#1E3A63"/>
+    <path d="M170 70 Q188 70 182 50" stroke="#C99A62" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <g id="belly" style="transform-origin:112px 76px;transition:transform .45s cubic-bezier(.3,1.4,.5,1)">
+      <ellipse cx="112" cy="58" rx="58" ry="19" fill="#F3D9B1"/>
+      <ellipse cx="128" cy="46" rx="22" ry="7" fill="#C99A62" opacity=".75"/></g>
+    <circle cx="48" cy="56" r="19" fill="#F3D9B1"/>${ear}
+    <path d="M36 56 q4 4 8 0" stroke="#6B4A2B" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <circle cx="31" cy="62" r="2.6" fill="#6B4A2B"/>
+    <text x="62" y="26" fill="#C3D2EA" font-size="13" font-weight="700" opacity=".7"><animate attributeName="y" values="30;16;30" dur="3s" repeatCount="indefinite"/><animate attributeName="opacity" values=".8;0;.8" dur="3s" repeatCount="indefinite"/>z</text>
+    <g id="plus"></g></svg>`;
+}
+function petBreathe() {
+  const b = $('#belly'); if (!b) return;
+  b.style.transform = 'scaleY(1.22)';
+  setTimeout(() => b.style.transform = 'scaleY(1)', 380);
+  const g = $('#plus'), t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+  t.setAttribute('x', 140 + (Math.random() * 16 - 8)); t.setAttribute('y', 36);
+  t.setAttribute('fill', '#7FD1A8'); t.setAttribute('font-size', '17'); t.setAttribute('font-weight', '800');
+  t.textContent = '+1'; g.appendChild(t);
+  const st = performance.now();
+  (function f(now) { const p = (now - st) / 900; if (p >= 1) { t.remove(); return; }
+    t.setAttribute('y', 36 - p * 30); t.setAttribute('opacity', 1 - p); requestAnimationFrame(f); })(st);
+}
+
+function tapMode(el) {
+  let dur = D.prefs.dur, taps = [], startAt = 0, timer = null, done = false;
+  el.innerHTML = `
+    <div class="trow"><span class="hint" style="text-align:left">숨 쉴 때마다 톡</span><button class="pill" id="dur">${dur}초 ▾</button></div>
+    <div class="timer" id="tm">${dur}</div>
+    <div class="count" id="ct">0번</div>
+    ${petSVG(D.pet.cat)}
+    <div class="pad" id="pad">톡</div>`;
+  const tm = $('#tm'), ct = $('#ct'), pad = $('#pad');
+  $('#dur').onclick = () => {
+    if (startAt) return;
+    dur = dur === 10 ? 30 : dur === 30 ? 60 : 10; D.prefs.dur = dur; save();
+    $('#dur').textContent = dur + '초 ▾'; tm.textContent = dur;
+  };
+  const est = () => { const n = taps.length; if (n < 3) return -1; const sp = (taps[n - 1] - taps[0]) / 1000; return sp > 0 ? Math.round((n - 1) * 60 / sp) : -1; };
+  const irregular = () => {
+    const n = taps.length; if (n < 5) return false;
+    const iv = []; for (let i = 1; i < n; i++) iv.push(taps[i] - taps[i - 1]);
+    const m = iv.reduce((a, b) => a + b) / iv.length, sd = Math.sqrt(iv.reduce((a, b) => a + (b - m) ** 2, 0) / iv.length);
+    return sd / m > 0.45;
+  };
+  function finish() {
+    done = true; clearInterval(timer); keepOn(false); vibrate(250);
+    if (taps.length < 3) { toast(taps.length + '번만 눌렀어요. 다시 재주세요'); tapMode(el); return; }
+    result({ bpm: est(), n: taps.length, s: dur, m: 'tap', irregular: irregular() }, () => tapMode(el));
+  }
+  pad.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (done) return;
+    const now = performance.now();
+    if (!startAt) {
+      startAt = now; keepOn(true);
+      timer = setInterval(() => {
+        const left = dur * 1000 - (performance.now() - startAt);
+        if (left <= 0) finish(); else tm.textContent = Math.ceil(left / 1000);
+      }, 100);
+    }
+    taps.push(now);
+    vibrate(15); petBreathe();
+    pad.classList.add('hit'); setTimeout(() => pad.classList.remove('hit'), 90);
+    ct.textContent = taps.length + '번';
+    const e2 = est(); pad.textContent = e2 > 0 ? '약 ' + e2 + '회/분' : '톡';
+  });
+  cleanup = () => { clearInterval(timer); keepOn(false); };
+}
+
+// ---------- 결과 (자동 저장) ----------
+function result(r, again) {
+  const rec = { t: Date.now(), bpm: r.bpm, n: r.n, s: r.s, m: r.m, st: 'sleep' };
+  D.recs.push(rec); save();
+  const L = level(r.bpm), hn = D.hospital.name;
+  openSheet(`
+    <div class="res" style="background:${BG[L]}">
+      <div class="mute">${r.m === 'video' ? '📷 영상 · 정확도 ' + Breath.confText(r.conf) : ''}</div>
+      <div class="n" style="color:${COL[L]}">${r.bpm}</div>
+      <div class="s" style="color:${COL[L]}">회/분 · ${SHORT[L]}</div>
+      ${L ? `<div class="a">${ADVICE[L]}</div>` : ''}
+    </div>
+    ${r.wave ? `<div class="card" style="padding:10px">${waveSVG(r.wave, r.peaks)}
+      <details style="margin-top:4px"><summary style="font-size:13.5px;font-weight:500;color:var(--mute)">점 하나 = 숨 한 번</summary>
+      <p>봉우리마다 점이 찍혔으면 믿을 만해요. 점이 빠지거나 엉뚱한 곳에 찍혔으면 다시 재주세요.${r.note ? '<br>(' + esc(r.note) + ')' : ''}</p></details></div>` : ''}
+    ${r.irregular ? `<div class="card"><details><summary style="color:var(--warn)">⚠ 간격이 고르지 않았어요</summary>
+      <p>깨어 있거나 꿈꾸는 중이었을 수 있어요. 푹 잠들었을 때 한 번 더 재면 더 정확해요.</p></details></div>` : ''}
+    <div class="sw"><span>깨어 있었어요</span><span class="tg" id="awake"></span></div>
+    <button class="cta kakao" id="send">💬 ${esc(hn || '병원')}에 보내기</button>
+    <button class="cta light" id="again">다시 재기</button>
+    <div class="trow"><span class="mute">✓ 자동 저장됨</span><button class="link" id="del">기록 지우기</button></div>`,
+    () => { if (again) again(); });
+  $('#awake').onclick = e => { const on = !e.currentTarget.classList.contains('on'); e.currentTarget.classList.toggle('on', on); rec.st = on ? 'awake' : 'sleep'; save(); };
+  $('#send').onclick = () => sendHospital(rec);
+  $('#again').onclick = () => closeSheet();
+  $('#del').onclick = () => { D.recs = D.recs.filter(x => x !== rec); save(); toast('지웠어요'); closeSheet(); };
+}
+
+function waveSVG(w, peaks) {
+  const W = 320, H = 90, mx = Math.max(1e-9, ...w.map(Math.abs)), step = Math.max(1, Math.floor(w.length / 320));
+  const x = i => 4 + (W - 8) * i / (w.length - 1), y = v => H / 2 - v / mx * (H / 2 - 8);
+  let d = ''; for (let i = 0; i < w.length; i += step) d += (d ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(w[i]).toFixed(1);
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:90px"><line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" stroke="#D5DEEA"/>
+    <path d="${d}" fill="none" stroke="#2B4C7E" stroke-width="2"/>${peaks.map(p => `<circle cx="${x(p)}" cy="${y(w[p])}" r="4.5" fill="#2E9E6B"/>`).join('')}</svg>`;
+}
+
+// ---------- 병원에 보내기 ----------
+function message(r) {
+  const a = avg7();
+  return `[멍냥체크] ${D.pet.name} 수면 호흡수\n${r.bpm}회/분 (${SHORT[level(r.bpm)]})\n${when(r.t, true)} · ${r.st === 'awake' ? '깨어 있음' : '자는 중'} · ${r.s}초${r.m === 'video' ? ' 영상측정' : ''}`
+    + (a > 0 ? `\n최근 7일 평균: ${a}회/분` : '');
+}
+function sendHospital(r) {
+  const text = message(r), ch = D.hospital.ch;
+  if (A) {
+    A.sendKakao(text, ch);
+    toast(ch ? '문구 복사됨 · 입력창 길게 눌러 붙여넣기' : '병원 대화방을 고르면 돼요');
+    return;
+  }
+  if (navigator.share) navigator.share({ text }).catch(() => {});
+  else { navigator.clipboard?.writeText(text); toast('문구를 복사했어요'); }
+}
+
+// ---------- 영상 (테스트) ----------
+function videoMode(el) {
+  let dur = D.prefs.vdur, stream = null, track = null, torch = false, rec = false, raf = 0, t0 = 0, timer = null;
+  let roi = { x: .2, y: .3, w: .6, h: .4 }, samples = [], refs = null;
+  el.innerHTML = `
+    <div class="cam" id="cam"><video id="vid" playsinline muted autoplay></video><canvas id="ov"></canvas>
+      <div class="msg" id="vmsg">가슴~배에 네모를 그려주세요</div></div>
+    <div class="trow"><button class="pill" id="vdur">${dur}초 ▾</button>
+      <span class="timer" id="vtm" style="font-size:30px"></span>
+      <button class="torch" id="torch" hidden>${torchIcon(false)}</button></div>
+    <button class="cta" id="vgo">녹화하며 재기</button>`;
+  const vid = $('#vid'), ov = $('#ov'), msg = $('#vmsg'), go = $('#vgo');
+  const work = document.createElement('canvas'), wctx = work.getContext('2d', { willReadFrequently: true });
+
+  if (!D.prefs.vnote) {
+    openSheet(`<h2>영상으로 재기</h2>
+      <div class="card" style="font-size:16px;line-height:1.8">📌 폰을 고정하고<br>💡 너무 어둡지 않게<br>🐾 가슴~배가 보이게</div>
+      <div class="card"><details><summary>아직 테스트 기능이에요</summary><p>
+      • 손떨림이 숨보다 커서 들고 찍으면 틀려요.<br>• 1m 안쪽에서, 옆으로 누운 아이의 가슴~배 옆면을 찍어요.<br>
+      • 손전등은 아이가 깰 수 있어요.<br>• 털이 길거나 이불을 덮으면 덜 정확해요.<br>• 움찔·코골이는 숨으로 잘못 셀 수 있어요.<br>
+      • 10초는 빠르지만 30초보다 덜 정확해요.<br>• 영상은 저장·전송하지 않아요.</p></details></div>
+      <button class="cta" data-close>알겠어요</button>`, () => { D.prefs.vnote = true; save(); });
+  }
+
+  navigator.mediaDevices?.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } }, audio: false })
+    .then(s => {
+      stream = s; vid.srcObject = s; track = s.getVideoTracks()[0];
+      const caps = track.getCapabilities ? track.getCapabilities() : {};
+      if (caps.torch) $('#torch').hidden = false;
+      draw();
+    })
+    .catch(() => { msg.textContent = '카메라를 열 수 없어요'; });
+  if (!navigator.mediaDevices) msg.textContent = '이 화면에서는 카메라를 쓸 수 없어요';
+
+  $('#torch').onclick = () => {
+    torch = !torch;
+    track?.applyConstraints({ advanced: [{ torch }] }).catch(() => {});
+    $('#torch').classList.toggle('on', torch); $('#torch').innerHTML = torchIcon(torch);
+    if (torch) toast('빛에 아이가 깰 수 있어요');
+  };
+  $('#vdur').onclick = () => { if (rec) return; dur = dur === 10 ? 30 : dur === 30 ? 60 : 10; D.prefs.vdur = dur; save(); $('#vdur').textContent = dur + '초 ▾'; };
+
+  // 화면 위 네모(관심 영역) 그리기
+  const vbox = () => { // 영상이 실제로 그려지는 영역 (object-fit:contain)
+    const cw = ov.clientWidth, ch = ov.clientHeight, vw = vid.videoWidth || 4, vh = vid.videoHeight || 3;
+    const s = Math.min(cw / vw, ch / vh), w = vw * s, h = vh * s;
+    return { x: (cw - w) / 2, y: (ch - h) / 2, w, h };
+  };
+  function draw() {
+    const dpr = devicePixelRatio || 1;
+    ov.width = ov.clientWidth * dpr; ov.height = ov.clientHeight * dpr;
+    const c = ov.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const b = vbox(), x = b.x + roi.x * b.w, y = b.y + roi.y * b.h, w = roi.w * b.w, h = roi.h * b.h;
+    c.clearRect(0, 0, ov.clientWidth, ov.clientHeight);
+    c.fillStyle = 'rgba(0,0,0,.45)';
+    c.fillRect(0, 0, ov.clientWidth, y); c.fillRect(0, y + h, ov.clientWidth, ov.clientHeight - y - h);
+    c.fillRect(0, y, x, h); c.fillRect(x + w, y, ov.clientWidth - x - w, h);
+    c.strokeStyle = rec ? '#E0702F' : '#7FD1A8'; c.lineWidth = 3; c.strokeRect(x, y, w, h);
+  }
+  vid.addEventListener('loadedmetadata', draw);
+  let sx = 0, sy = 0;
+  const pt = e => { const r = ov.getBoundingClientRect(), b = vbox(); return [Math.max(0, Math.min(1, (e.clientX - r.left - b.x) / b.w)), Math.max(0, Math.min(1, (e.clientY - r.top - b.y) / b.h))]; };
+  ov.addEventListener('pointerdown', e => { if (rec) return; [sx, sy] = pt(e); ov.setPointerCapture(e.pointerId); });
+  ov.addEventListener('pointermove', e => {
+    if (rec || !e.buttons) return;
+    const [x, y] = pt(e);
+    if (Math.abs(x - sx) > .1 && Math.abs(y - sy) > .08) { roi = { x: Math.min(sx, x), y: Math.min(sy, y), w: Math.abs(x - sx), h: Math.abs(y - sy) }; draw(); }
+  });
+
+  // 측정: 영역을 3x3칸 + 전체로 나눠 가로·세로 밝기 분포 밀림과 밝기
+  const G = 3;
+  function frame() {
+    if (!rec) return;
+    const vw = vid.videoWidth, vh = vid.videoHeight;
+    if (vw) {
+      const sw = roi.w * vw, sh = roi.h * vh, scale = Math.min(1, 180 / Math.max(sw, sh));
+      const W = Math.max(24, Math.round(sw * scale)), H = Math.max(24, Math.round(sh * scale));
+      if (work.width !== W || work.height !== H) { work.width = W; work.height = H; }
+      wctx.drawImage(vid, roi.x * vw, roi.y * vh, sw, sh, 0, 0, W, H);
+      const px = wctx.getImageData(0, 0, W, H).data;
+      const gray = new Float32Array(W * H);
+      for (let i = 0, j = 0; i < gray.length; i++, j += 4) gray[i] = px[j] * .299 + px[j + 1] * .587 + px[j + 2] * .114;
+      const prof = [];
+      for (let b = 0; b <= G * G; b++) {
+        let y0, y1, x0, x1;
+        if (b === G * G) { y0 = 0; y1 = H; x0 = 0; x1 = W; }
+        else { const by = Math.floor(b / G), bx = b % G; y0 = Math.floor(H * by / G); y1 = Math.floor(H * (by + 1) / G); x0 = Math.floor(W * bx / G); x1 = Math.floor(W * (bx + 1) / G); }
+        const rp = new Float32Array(y1 - y0), cp = new Float32Array(x1 - x0); let sum = 0;
+        for (let yy = y0; yy < y1; yy++) for (let xx = x0; xx < x1; xx++) { const v = gray[yy * W + xx]; rp[yy - y0] += v; cp[xx - x0] += v; sum += v; }
+        for (let i = 0; i < rp.length; i++) rp[i] /= cp.length;
+        for (let i = 0; i < cp.length; i++) cp[i] /= rp.length;
+        prof.push([rp, cp, sum / (rp.length * cp.length)]);
+      }
+      if (!refs) refs = prof;
+      const s = [(performance.now() - t0) / 1000];
+      prof.forEach((p, b) => {
+        const ms = Math.max(3, Math.min(8, Math.floor(Math.min(p[0].length, p[1].length) / 6)));
+        s.push(Breath.shift(refs[b][0], p[0], ms), Breath.shift(refs[b][1], p[1], ms), p[2]);
+      });
+      samples.push(s);
+    }
+    raf = vid.requestVideoFrameCallback ? vid.requestVideoFrameCallback(frame) : requestAnimationFrame(frame);
+  }
+  go.onclick = () => {
+    if (rec || !stream) return;
+    rec = true; samples = []; refs = null; t0 = performance.now();
+    go.textContent = '재는 중…'; go.style.opacity = .6; msg.textContent = '폰을 움직이지 마세요'; draw(); keepOn(true);
+    frame();
+    timer = setInterval(() => {
+      const left = dur * 1000 - (performance.now() - t0);
+      $('#vtm').textContent = Math.max(0, Math.ceil(left / 1000)) + '초';
+      if (left <= 0) stop();
+    }, 200);
+  };
+  function stop() {
+    rec = false; clearInterval(timer); keepOn(false); vibrate(250);
+    $('#vtm').textContent = ''; go.textContent = '녹화하며 재기'; go.style.opacity = 1; draw();
+    const t = samples.map(s => s[0]), k = samples.length ? samples[0].length - 1 : 0;
+    const sig = []; for (let q = 0; q < k; q++) sig.push(samples.map(s => s[q + 1]));
+    const r = Breath.analyze(t, sig);
+    if (r.bpm > 0 && r.confidence >= 0.35) {
+      result({ bpm: r.bpm, n: r.peaks.length, s: dur, m: 'video', conf: r.confidence, wave: r.wave, peaks: r.peaks, note: r.note });
+      msg.textContent = '가슴~배에 네모를 그려주세요';
+    } else {
+      msg.textContent = '숨을 찾지 못했어요 · 다시 재거나 탭으로 재주세요';
+    }
+  }
+  cleanup = () => {
+    rec = false; clearInterval(timer); keepOn(false);
+    if (raf && vid.cancelVideoFrameCallback) vid.cancelVideoFrameCallback(raf); else cancelAnimationFrame(raf);
+    stream?.getTracks().forEach(t => t.stop());
+  };
+}
+function torchIcon(on) {
+  const c = on ? '#3A2A00' : '#C3D2EA';
+  return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M7 3h10l-2 6H9z" fill="${on ? c : 'none'}"/><path d="M9 9h6v11a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z"/>
+    ${on ? '<path d="M12 0.5v1.2M5 1.5l1 1M19 1.5l-1 1"/>' : '<path d="M3 3l18 18"/>'}</svg>`;
+}
+
+// ================= 기록 =================
+function records(opt) {
+  cur = 'records';
+  const all = D.recs.slice().reverse(), more = opt && opt.all;
+  app.innerHTML = `
+  <div class="bar"><button class="ib" id="back">‹</button><h1>호흡수 기록</h1></div>
+  <div class="body">
+    ${all.length ? `<div class="card">${chart(D.recs.filter(r => r.st !== 'awake').slice(-20))}</div>
+    <div class="card" id="list">${all.slice(0, more ? 200 : 5).map((r, i) => `
+      <div class="rec" data-i="${D.recs.length - 1 - i}"><i style="background:${COL[level(r.bpm)]}"></i>
+        <span>${when(r.t)}${r.m === 'video' ? ' 📷' : ''}${r.st === 'awake' ? ' <small class="mute">깨어 있음</small>' : ''}</span>
+        <b style="color:${COL[level(r.bpm)]}">${r.bpm}회</b></div>`).join('')}
+      ${all.length > 5 ? `<button class="link" id="more" style="width:100%">${more ? '접기 ▴' : '전체 보기 (' + all.length + ') ▾'}</button>` : ''}</div>
+    <div class="mute" style="text-align:center">기록을 누르면 보내거나 지울 수 있어요</div>`
+    : `<div class="card"><div style="font-size:17px;font-weight:700">아직 기록이 없어요</div></div>`}
+    <button class="cta" id="go">🫁 호흡수 재기</button>
+    <details class="card"><summary style="font-size:14px;font-weight:500;color:var(--mute)">기록용 앱이에요</summary>
+      <p>진단이나 치료를 대신하지 않아요. 걱정되는 점은 담당 수의사와 상의하세요.</p></details>
+  </div>`;
+  $('#back').onclick = () => history.back();
+  $('#go').onclick = () => go('measure');
+  $('#more') && ($('#more').onclick = () => records({ all: !more }));
+  app.querySelectorAll('.rec').forEach(row => row.onclick = () => {
+    const r = D.recs[+row.dataset.i];
+    openSheet(`<h2>${when(r.t, true)}</h2>
+      <div class="res" style="background:${BG[level(r.bpm)]}"><div class="n" style="color:${COL[level(r.bpm)]};font-size:56px">${r.bpm}</div>
+      <div class="s" style="color:${COL[level(r.bpm)]}">회/분 · ${SHORT[level(r.bpm)]}</div></div>
+      <button class="cta kakao" id="rs">💬 ${esc(D.hospital.name || '병원')}에 보내기</button>
+      <button class="cta light" id="rd">지우기</button>`);
+    $('#rs').onclick = () => sendHospital(r);
+    $('#rd').onclick = () => { D.recs.splice(+row.dataset.i, 1); save(); closeSheet(); records(opt); };
+  });
+}
+function chart(rs) {
+  if (!rs.length) return '';
+  const W = 320, H = 170, L = 26, R = W - 8, T = 10, B = H - 22, max = Math.max(60, ...rs.map(r => r.bpm + 5));
+  const y = v => B - (B - T) * v / max, x = i => rs.length < 2 ? (L + R) / 2 : L + 6 + (R - L - 12) * i / (rs.length - 1);
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%">
+    <rect x="${L}" y="${y(30)}" width="${R - L}" height="${B - y(30)}" fill="#2E9E6B" opacity=".08"/>
+    <line x1="${L}" x2="${R}" y1="${y(30)}" y2="${y(30)}" stroke="#2E9E6B" stroke-dasharray="5 4"/>
+    <line x1="${L}" x2="${R}" y1="${y(40)}" y2="${y(40)}" stroke="#C9362B" stroke-dasharray="5 4"/>
+    <text x="2" y="${y(30) + 4}" font-size="11" fill="#5A6982">30</text><text x="2" y="${y(40) + 4}" font-size="11" fill="#5A6982">40</text>
+    <polyline points="${rs.map((r, i) => x(i) + ',' + y(r.bpm)).join(' ')}" fill="none" stroke="#2B4C7E" stroke-width="2.4"/>
+    ${rs.map((r, i) => `<circle cx="${x(i)}" cy="${y(r.bpm)}" r="4.5" fill="${['#2E9E6B', '#D9822B', '#C9362B'][level(r.bpm)]}"/>`).join('')}
+    <text x="${x(0)}" y="${H - 5}" font-size="11" fill="#5A6982" text-anchor="middle">${when(rs[0].t).split(' ')[0]}</text>
+    ${rs.length > 1 ? `<text x="${x(rs.length - 1)}" y="${H - 5}" font-size="11" fill="#5A6982" text-anchor="middle">${when(rs[rs.length - 1].t).split(' ')[0]}</text>` : ''}</svg>`;
+}
+
+// ================= 시작 =================
+history.replaceState({ s: 'home' }, '');
+home();
+window.__mnc = { go, D, result }; // 화면 확인용
+})();
