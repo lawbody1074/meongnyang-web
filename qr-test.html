@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QR 테스트 · 진료실 화면</title>
+<script src="qrcode.js"></script>
+<style>
+  body{margin:0;font-family:system-ui,-apple-system,'Noto Sans KR',sans-serif;background:#1F2A3A;color:#E8EEF6;display:flex;min-height:100vh}
+  .side{width:340px;padding:22px;background:#162030;box-sizing:border-box}
+  h2{margin:0 0 4px;font-size:18px} .mute{color:#8FA3BA;font-size:13px}
+  label{display:block;margin-top:12px;font-size:13px;color:#8FA3BA}
+  input{width:100%;box-sizing:border-box;margin-top:4px;padding:8px 10px;border-radius:8px;border:1px solid #33445C;background:#0F1826;color:#fff;font-size:15px}
+  .row{display:grid;grid-template-columns:1fr 70px 60px 60px;gap:6px;align-items:end}
+  button{margin-top:18px;width:100%;padding:13px;border:0;border-radius:12px;background:#E9694A;color:#fff;font-size:16px;font-weight:800;cursor:pointer}
+  .main{flex:1;display:grid;place-items:center;color:#8FA3BA}
+  .ov{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;place-items:center}
+  .ov.on{display:grid}
+  .qr{background:#fff;color:#222;border-radius:22px;padding:22px 26px;text-align:center}
+  .qr img{width:300px;height:300px;image-rendering:pixelated;display:block;margin:10px auto}
+  .qr b{font-size:19px}
+</style>
+</head>
+<body>
+<div class="side">
+  <h2>보호자 화면 (테스트용 가짜)</h2>
+  <div class="mute">진료실에서 띄우는 화면이라고 생각하고 써보세요. 사진은 QR에 들어가지 않아요.</div>
+  <label>환자 이름<input id="n" value="콩이"></label>
+  <label>병원<input id="h" value="보듬 동물병원"></label>
+  <label>날짜<input id="d" type="date"></label>
+  <label>한 줄 요약<input id="s" value="좌심방이 조금 커졌어요. 6개월 뒤 다시 봐요."></label>
+  <div id="ms"></div>
+  <button id="go">📱 앱으로 보내기</button>
+</div>
+<div class="main">← 여기엔 원래 보호자 화면(심장 그림)이 있어요</div>
+<div class="ov" id="ov"><div class="qr">
+  <b>멍냥체크로 찍어주세요</b>
+  <div class="mute" style="color:#777">앱 → 검사 결과 받기</div>
+  <img id="img" alt="QR">
+  <div class="mute" id="sz" style="color:#999"></div>
+</div></div>
+<script>
+  const M = [['좌심방/대동맥 비율 (LA/Ao)', 1.9, '', 0.9, 1.6, 'LA'], ['좌심실 크기 (LVIDDN)', 1.8, '', 1.2, 1.7, 'LV'],
+             ['우심방 크기', 1.0, '', 0, 1.2, 'RA'], ['우심실 크기', 1.0, '', 0, 1.2, 'RV']];
+  document.getElementById('d').value = new Date().toISOString().slice(0, 10);
+  document.getElementById('ms').innerHTML = M.map((m, i) => `<div class="row"><label>${m[0]}<input value="${m[1]}" data-i="${i}"></label>
+    <label>정상 ${m[3]}~${m[4]}<input disabled value="${m[5]}"></label></div>`).join('');
+  const b64u = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  document.getElementById('go').onclick = () => {
+    document.querySelectorAll('[data-i]').forEach(e => M[e.dataset.i][1] = +e.value);
+    const x = { v: 1, d: d.value, h: h.value, n: n.value, s: s.value, m: M };
+    const url = 'https://lawbody1074.github.io/meongnyang-web/#r=' + b64u(JSON.stringify(x));
+    const q = qrcode(0, 'M'); q.addData(url); q.make();
+    img.src = q.createDataURL(8, 2); sz.textContent = url.length + '글자';
+    ov.classList.add('on');
+  };
+  ov.onclick = () => ov.classList.remove('on');
+</script>
+</body>
+</html>

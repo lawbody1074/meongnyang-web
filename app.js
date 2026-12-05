@@ -22,7 +22,7 @@ function load() {
   let d = {};
   try { d = raw ? JSON.parse(raw) : {}; } catch (e) {}
   return { pet: { ...DEF.pet, ...d.pet }, hospital: { ...DEF.hospital, ...d.hospital },
-    recs: Array.isArray(d.recs) ? d.recs : [], prefs: { ...DEF.prefs, ...d.prefs } };
+    recs: Array.isArray(d.recs) ? d.recs : [], exams: Array.isArray(d.exams) ? d.exams : [], prefs: { ...DEF.prefs, ...d.prefs } };
 }
 let D = load();
 function save() {
@@ -100,7 +100,9 @@ function home() {
       : `<div style="font-size:17px;font-weight:700">아직 기록이 없어요</div><div class="mute">호흡수를 눌러 재보세요</div>`}
     </div>
     <button class="cta" id="go">🫁 호흡수 재기</button>
+    ${Exam.card()}
   </div>`;
+  Exam.bind();
   $('#go').onclick = () => go('measure');
   $('#tBreath') && ($('#tBreath').onclick = () => go('measure'));
   app.querySelectorAll('[data-soon]').forEach(b => b.onclick = () => toast('곧 추가될 기능이에요'));
@@ -563,8 +565,112 @@ function chart(rs) {
     ${rs.length > 1 ? `<text x="${x(rs.length - 1)}" y="${H - 5}" font-size="11" fill="#8C7167" text-anchor="middle">${when(rs[rs.length - 1].t).split(' ')[0]}</text>` : ''}</svg>`;
 }
 
+// ================= 검사 결과 받기 (QR, 테스트) =================
+// QR 내용: https://lawbody1074.github.io/meongnyang-web/#r=<base64url(JSON)>
+// JSON: { v:1, d:'2026-12-05', h:'병원', n:'이름', s:'한 줄 요약', m:[[이름, 값, 단위, 정상최소, 정상최대, 칸(LA/LV/RA/RV)]] }
+// 사진은 절대 담지 않음
+
+const Exam = (() => {
+  const b64d = s => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/'))));
+  function decode(text) {
+    const m = String(text).match(/[#&?]r=([A-Za-z0-9_\-]+)/);
+    if (!m) return null;
+    try { const x = JSON.parse(b64d(m[1])); return x && x.v === 1 && Array.isArray(x.m) ? x : null; } catch (e) { return null; }
+  }
+  const state = (row) => { const [, v, , lo, hi] = row; return v > hi ? 'hi' : v < lo ? 'lo' : 'ok'; };
+  const WORD = { hi: '커요', lo: '작아요', ok: '정상' };
+
+  function heart(x) {
+    // 테스트용 4칸 모식도 (나중에 보호자 화면 그림으로 교체)
+    const ab = {}; x.m.forEach(r => { if (r[5] && state(r) !== 'ok') ab[r[5]] = 1; });
+    const cell = (id, X, Y, lbl) => `<g class="ch${ab[id] ? ' ab' : ''}" style="transform-origin:${X + 55}px ${Y + 45}px">
+      <rect x="${X}" y="${Y}" width="110" height="90" rx="26"/><text x="${X + 55}" y="${Y + 52}">${lbl}</text></g>`;
+    return `<svg class="exheart" viewBox="0 0 250 210">
+      ${cell('RA', 10, 10, '우심방')}${cell('LA', 130, 10, '좌심방')}${cell('RV', 10, 110, '우심실')}${cell('LV', 130, 110, '좌심실')}</svg>`;
+  }
+
+  function view(x) {
+    const rows = x.m.map(r => { const st = state(r);
+      return `<div class="exrow"><span>${esc(r[0])}</span><b class="${st}">${WORD[st]}</b><span class="mute">${r[1]}${esc(r[2] || '')}</span></div>`; }).join('');
+    return `<div class="exhead"><div class="mute">${esc(x.d)} · ${esc(x.h || '')}</div>
+        <div style="font-size:19px;font-weight:800">${esc(x.n || D.pet.name)} 심장 검사</div></div>
+      ${heart(x)}
+      ${x.s ? `<div class="card" style="margin:8px 0">${esc(x.s)}</div>` : ''}
+      <details class="card"><summary>수치</summary>${rows}<p class="mute" style="font-size:12.5px">정상 범위를 벗어난 칸은 색으로 표시돼요. 자세한 설명은 담당 선생님께 들어주세요.</p></details>`;
+  }
+
+  function store(x) {
+    D.exams = D.exams || [];
+    const key = x.d + '|' + x.h + '|' + x.n;
+    if (!D.exams.some(e => e.d + '|' + e.h + '|' + e.n === key)) { D.exams.push(x); D.exams.sort((a, b) => a.d < b.d ? -1 : 1); save(); return true; }
+    return false;
+  }
+
+  function show(x, isNew) {
+    openSheet(`${view(x)}
+      <div class="mute" style="text-align:center;margin-top:8px">${isNew ? '✓ 기록에 저장됨' : '이미 저장된 결과예요'}</div>
+      <button class="cta light" data-close>닫기</button>`);
+  }
+
+  function loadJsQR() {
+    return window.jsQR ? Promise.resolve() : new Promise((ok, no) => {
+      const s = document.createElement('script'); s.src = 'jsqr.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s);
+    });
+  }
+
+  function scan() {
+    let stream = null, stop = false;
+    openSheet(`<div style="font-size:17px;font-weight:800;text-align:center">검사 결과 QR을 비춰주세요</div>
+      <div class="qrbox"><video id="qv" playsinline muted></video><div class="qrframe"></div></div>
+      <button class="cta light" data-close>취소</button>`,
+      () => { stop = true; stream && stream.getTracks().forEach(t => t.stop()); });
+    const v = $('#qv'), cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+    Promise.all([loadJsQR(), navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false })])
+      .then(([, s]) => {
+        stream = s; if (stop) return s.getTracks().forEach(t => t.stop());
+        v.srcObject = s; v.play();
+        (function tick() {
+          if (stop) return;
+          if (v.readyState >= 2) {
+            const w = 480, h = Math.round(480 * v.videoHeight / v.videoWidth); cv.width = w; cv.height = h;
+            cx.drawImage(v, 0, 0, w, h);
+            const q = jsQR(cx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: 'dontInvert' });
+            if (q) {
+              const x = decode(q.data);
+              if (x) { vibrate(60); stop = true; stream.getTracks().forEach(t => t.stop()); onSheetClose = null; show(x, store(x)); home(); return; }
+              toast('멍냥체크 결과 QR이 아니에요');
+            }
+          }
+          setTimeout(tick, 150);
+        })();
+      })
+      .catch(() => { toast('카메라를 열 수 없어요'); closeSheet(); });
+  }
+
+  // 휴대폰 기본 카메라로 찍어서 웹으로 열린 경우
+  function fromUrl() {
+    const x = decode(location.hash); if (!x) return;
+    history.replaceState(null, '', location.pathname + location.search);
+    show(x, store(x)); home();
+  }
+
+  function card() {
+    const e = (D.exams || []).at(-1);
+    return `<div class="card" id="exCard">
+      <div class="lbl">검사 결과 ${e ? '<a id="exOpen">보기 ›</a>' : ''}</div>
+      ${e ? `<div style="font-size:16px;font-weight:700">${esc(e.d)} · ${esc(e.h || '')}</div>` : '<div class="mute">병원에서 받은 QR을 찍으면 여기에 들어와요</div>'}
+      <button class="cta light" id="exScan" style="margin-top:10px">📷 검사 결과 받기</button></div>`;
+  }
+  function bind() {
+    $('#exScan').onclick = scan;
+    const o = $('#exOpen'); if (o) o.onclick = () => show(D.exams.at(-1), false);
+  }
+  return { decode, scan, show, card, bind, fromUrl };
+})();
+
 // ================= 시작 =================
 history.replaceState({ s: 'home' }, '');
 home();
-window.__mnc = { go, D, result }; // 화면 확인용
+Exam.fromUrl();
+window.__mnc = { go, D, result, Exam }; // 화면 확인용
 })();

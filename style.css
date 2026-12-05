@@ -116,3 +116,16 @@ input[type=text]{width:100%;height:46px;border:1px solid var(--line);border-radi
 .petwrap .sprite{position:absolute;inset:0;margin:auto;aspect-ratio:659/376;height:100%;background:url(pet-dog-breath.webp) 0 0/100% 600% no-repeat;pointer-events:none}
 .petwrap svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 .ring .rp[stroke-dasharray="0 100"]{opacity:0}
+/* 검사 결과 (QR) */
+.qrbox{position:relative;margin:12px auto;width:100%;max-width:320px;aspect-ratio:1;border-radius:20px;overflow:hidden;background:#000}
+.qrbox video{width:100%;height:100%;object-fit:cover}
+.qrframe{position:absolute;inset:18%;border:3px solid #fff;border-radius:16px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+.exhead{text-align:center;margin-bottom:6px}
+.exheart{display:block;width:100%;max-width:260px;margin:6px auto}
+.exheart rect{fill:#FFF1E4;stroke:#3B2A23;stroke-width:4}
+.exheart text{text-anchor:middle;font-size:17px;font-weight:700;fill:#3B2A23}
+.exheart .ch.ab rect{fill:#F9C9B8;stroke:var(--navy)}
+.exheart .ch{animation:exb 1.1s ease-in-out infinite}
+@keyframes exb{50%{transform:scale(.96)}}
+.exrow{display:grid;grid-template-columns:1fr auto auto;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.exrow b.ok{color:var(--ok)}.exrow b.hi,.exrow b.lo{color:var(--navy)}
