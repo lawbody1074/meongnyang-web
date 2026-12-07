@@ -8,11 +8,28 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<!-- 시작 화면 (밤 + 멍냥 아이콘 + 자는 강아지) -->
+<div id="splash">
+  <i class="sp-moon"></i><i class="sp-st" style="top:16%;left:18%"></i><i class="sp-st" style="top:24%;left:78%"></i><i class="sp-st" style="top:12%;left:46%"></i>
+  <div class="sp-glow"></div>
+  <img class="sp-ic" src="splash-icon.png" alt="">
+  <div class="sp-name">멍냥체크</div>
+  <div class="sp-tag">우리 아이 건강, 매일 체크</div>
+  <div class="sp-dog"></div>
+</div>
 <div id="app"></div>
 <div id="sheet" class="sheet" hidden><div class="sheet-bg" data-close></div><div class="sheet-card" id="sheetCard"></div></div>
 <div id="drawer" hidden></div>
 <div id="toast" class="toast" hidden></div>
 <script src="breath.js"></script>
 <script src="app.js"></script>
+<script>
+// 시작 화면: 최소 0.9초 보여주고 서서히 사라짐
+(function () {
+  var t0 = Date.now(), sp = document.getElementById('splash');
+  function hide() { setTimeout(function () { sp.classList.add('out'); setTimeout(function () { sp.remove(); }, 400); }, Math.max(0, 900 - (Date.now() - t0))); }
+  if (document.readyState === 'complete') hide(); else addEventListener('load', hide);
+})();
+</script>
 </body>
 </html>
