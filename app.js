@@ -216,23 +216,29 @@ function petEdit(i) {
 
 // 키보드 높이 (앱이 알려줌): 키보드가 떠 있으면 아래 여백 없앰
 // 키보드: 떠 있는 창(시트)을 키보드 높이만큼 올려서 입력칸이 키보드 바로 위에 오게
-let kbNative = 0, kbNav = 0;
+// 방법: 떠 있는 창의 틀을 '지금 눈에 보이는 영역'(키보드 위)에 딱 맞춤 → 창 바닥 = 키보드 윗선
+// 폰이 화면을 줄이든, 밀어 올리든, 그냥 덮든 모두 같은 결과가 나오게
+let kbNative = 0, fullH = innerHeight;
 function applyKb() {
-  let k = 0;
-  if (kbNative > 0) {
-    // 키보드 윗선(화면 기준) = 화면 높이 − 아래 내비바 − 키보드. 웹 화면이 줄었든 안 줄었든 그 선에 창 바닥을 맞춤
-    const kbTop = screen.height - kbNav - kbNative;
-    k = Math.max(0, Math.round(innerHeight - kbTop));
-  } else {
-    const vv = window.visualViewport, vvk = vv ? Math.max(0, innerHeight - vv.height - vv.offsetTop) : 0;
-    k = vvk > 80 ? vvk : 0;
-  }
-  document.body.style.setProperty('--kb', k + 'px');
-  document.body.classList.toggle('ime', kbNative > 0 || k > 0);
-  if (k > 0 || kbNative > 0) setTimeout(() => document.activeElement?.scrollIntoView?.({ block: 'nearest' }), 60);
+  const vv = window.visualViewport;
+  if (kbNative === 0 && (!vv || vv.height > innerHeight - 50)) fullH = Math.max(fullH, innerHeight);
+  let top = 0, h = innerHeight;
+  if (vv) { top = vv.offsetTop; h = vv.height; }
+  // 폰이 화면을 줄이지도 밀지도 않고 키보드가 그냥 덮는 경우에만 앱이 알려준 높이를 뺌
+  const untouched = h > innerHeight - 50 && innerHeight > fullH - 50 && top < 5;
+  if (kbNative > 0 && untouched) h -= kbNative;
+  const typing = kbNative > 0 || h < fullH - 120;
+  if (typing) { sheet.style.top = top + 'px'; sheet.style.height = h + 'px'; sheet.style.bottom = 'auto'; }
+  else { sheet.style.top = sheet.style.height = sheet.style.bottom = ''; }
+  document.body.classList.toggle('ime', typing);
+  // 임시 확인용 숫자 (폰에서 맞는지 보고 나서 지움)
+  let dbg = $('#kbdbg'); if (!dbg) { dbg = document.createElement('div'); dbg.id = 'kbdbg'; document.body.appendChild(dbg); }
+  dbg.textContent = typing ? `k${kbNative} ih${innerHeight} f${fullH} v${vv ? Math.round(vv.height) + '/' + Math.round(vv.offsetTop) : '-'} s${screen.height}` : '';
+  if (typing) setTimeout(() => document.activeElement?.scrollIntoView?.({ block: 'nearest' }), 60);
 }
-window.__mncIme = (h, nav) => { kbNative = h; kbNav = nav || 0; applyKb(); setTimeout(applyKb, 250); };
+window.__mncIme = h => { kbNative = h; applyKb(); setTimeout(applyKb, 250); };
 addEventListener('resize', applyKb);
+window.visualViewport && visualViewport.addEventListener('scroll', applyKb);
 window.visualViewport && visualViewport.addEventListener('resize', applyKb);
 
 // ---- 사진에서 얼굴 위치 고르기: 동그라미를 끌어서 옮기고, 아래 막대로 크기 ----
