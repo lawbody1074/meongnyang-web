@@ -6,6 +6,23 @@
 <meta name="theme-color" content="#E9694A">
 <title>멍냥체크</title>
 <link rel="stylesheet" href="style.css">
+<style>
+/* 시작 화면 */
+#splash{position:fixed;inset:0;z-index:100;background:radial-gradient(circle at 50% 42%,#4A332C 0%,#2A1C18 58%,#1C120F 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#FFF1E4;transition:opacity .4s ease}
+#splash.out{opacity:0;pointer-events:none}
+.sp-moon{position:absolute;top:11%;right:18%;width:40px;height:40px;border-radius:50%;box-shadow:-11px 6px 0 0 #F6D9CC;transform:rotate(-20deg)}
+.sp-st{position:absolute;width:3px;height:3px;border-radius:50%;background:#F6D9CC;animation:tw 2.4s ease-in-out infinite}
+.sp-st:nth-of-type(3){animation-delay:.8s}.sp-st:nth-of-type(4){animation-delay:1.5s}
+@keyframes tw{50%{opacity:.3}}
+.sp-glow{position:absolute;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(246,117,83,.35),transparent 65%);top:calc(50% - 190px)}
+.sp-ic{width:132px;height:132px;border-radius:30px;position:relative;box-shadow:0 0 0 4px rgba(255,241,228,.14),0 16px 44px rgba(0,0,0,.5)}
+#splash.go .sp-ic{animation:pop .45s ease-out}
+@keyframes pop{from{transform:scale(.9);opacity:.4}}
+.sp-name{font-size:29px;font-weight:900;margin-top:18px;letter-spacing:-.5px;position:relative}
+.sp-tag{font-size:14px;margin-top:6px;opacity:.85;position:relative}
+.sp-dog{position:absolute;bottom:calc(40px + var(--bot,0px));width:180px;height:103px;background:url(pet-dog-breath.webp) 0 0/100% 600% no-repeat;animation:spb 2.2s steps(1) infinite}
+@keyframes spb{0%{background-position-y:0}10%{background-position-y:20%}18%{background-position-y:40%}26%{background-position-y:60%}34%{background-position-y:80%}42%{background-position-y:100%}55%{background-position-y:80%}63%{background-position-y:60%}71%{background-position-y:40%}79%{background-position-y:20%}87%{background-position-y:0}}
+</style>
 </head>
 <body>
 <!-- 시작 화면 (밤 + 멍냥 아이콘 + 자는 강아지) -->
@@ -24,11 +41,13 @@
 <script src="breath.js"></script>
 <script src="app.js"></script>
 <script>
-// 시작 화면: 최소 0.9초 보여주고 서서히 사라짐
+// 시작 화면: 화면이 실제로 보인 순간(앱이 알려줌)부터 0.9초 보여주고 서서히 사라짐
 (function () {
-  var t0 = Date.now(), sp = document.getElementById('splash');
-  function hide() { setTimeout(function () { sp.classList.add('out'); setTimeout(function () { sp.remove(); }, 400); }, Math.max(0, 900 - (Date.now() - t0))); }
-  if (document.readyState === 'complete') hide(); else addEventListener('load', hide);
+  var sp = document.getElementById('splash'), done = false;
+  function hideAfter(ms) { if (done) return; done = true; sp.classList.add('go'); setTimeout(function () { sp.classList.add('out'); setTimeout(function () { sp.remove(); }, 400); }, ms); }
+  window.__mncShown = function () { hideAfter(900); };
+  var start = function () { setTimeout(function () { hideAfter(window.Android ? 0 : 900); }, window.Android ? 1600 : 0); };
+  if (document.readyState === 'complete') start(); else addEventListener('load', start);
 })();
 </script>
 </body>
