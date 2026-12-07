@@ -215,24 +215,17 @@ function petEdit(i) {
 }
 
 // 키보드 높이 (앱이 알려줌): 키보드가 떠 있으면 아래 여백 없앰
-// 키보드가 화면을 안 줄여주는 폰 대비: 입력칸을 눌렀는데 화면이 그대로면 시트를 화면 위쪽으로 올림
-let imeSeen = false, baseH = innerHeight;
-const isField = el => el && el.matches && el.matches('.sheet-card input[type=text],.sheet-card input:not([type])');
-document.addEventListener('focusin', e => {
-  if (!isField(e.target)) return;
-  imeSeen = false; baseH = innerHeight;
-  setTimeout(() => {
-    if (innerHeight < baseH - 120) imeSeen = true;
-    if (!imeSeen && document.activeElement === e.target) sheet.classList.add('top');
-  }, 450);
-});
-document.addEventListener('focusout', () => setTimeout(() => { if (!isField(document.activeElement)) sheet.classList.remove('top'); }, 80));
-addEventListener('resize', () => { if (innerHeight < baseH - 120) { imeSeen = true; sheet.classList.remove('top'); } });
-window.__mncIme = h => {
-  if (h > 0) { imeSeen = true; sheet.classList.remove('top'); }
-  document.body.classList.toggle('ime', h > 0);
-  if (h > 0) setTimeout(() => document.activeElement?.scrollIntoView?.({ block: 'end' }), 80);
-};
+// 키보드: 떠 있는 창(시트)을 키보드 높이만큼 올려서 입력칸이 키보드 바로 위에 오게
+let kbNative = 0;
+function applyKb() {
+  const vv = window.visualViewport, vvk = vv ? Math.max(0, innerHeight - vv.height - vv.offsetTop) : 0;
+  const k = Math.max(kbNative, vvk > 80 ? vvk : 0);
+  document.body.style.setProperty('--kb', k + 'px');
+  document.body.classList.toggle('ime', k > 0);
+  if (k > 0) setTimeout(() => document.activeElement?.scrollIntoView?.({ block: 'nearest' }), 60);
+}
+window.__mncIme = h => { kbNative = h; applyKb(); };
+window.visualViewport && visualViewport.addEventListener('resize', applyKb);
 
 // ---- 사진에서 얼굴 위치 고르기: 동그라미를 끌어서 옮기고, 아래 막대로 크기 ----
 let cropOpen = null;
@@ -289,7 +282,7 @@ function openDrawer() {
     <button class="dr-it" id="dHos"><span>🏥</span>다니는 병원${D.hospital.name ? `<em>${esc(D.hospital.name)}</em>` : ''}</button>
     <div class="dr-lbl">앱</div>
     <button class="dr-it" id="dSet"><span>⚙️</span>설정</button>
-    <div class="dr-foot">멍냥체크</div></nav>`;
+    <div class="dr-foot">멍냥체크${A && A.version ? ' · 앱 ' + esc(A.version()) : A ? ' · 앱 0.9 이하' : ''}</div></nav>`;
   drawer.hidden = false;
   drawer.onclick = e => {
     const t = e.target.closest('[data-dclose],.dr-it'); if (!t) return;
