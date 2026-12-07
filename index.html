@@ -45,13 +45,19 @@
 <script src="breath.js"></script>
 <script src="app.js"></script>
 <script>
-// 시작 화면: 화면이 실제로 보인 순간(앱이 알려줌)부터 0.9초 보여주고 서서히 사라짐
+// 시작 화면: 그려진 뒤 앱에 알려서(가림막 걷기) 보이기 시작하면 0.9초 보여주고 서서히 사라짐
 (function () {
-  var sp = document.getElementById('splash'), done = false;
+  var sp = document.getElementById('splash'), done = false, A = window.Android;
   function hideAfter(ms) { if (done) return; done = true; sp.classList.add('go'); setTimeout(function () { sp.classList.add('out'); setTimeout(function () { sp.remove(); }, 400); }, ms); }
-  window.__mncShown = function () { hideAfter(900); };
-  var start = function () { setTimeout(function () { hideAfter(window.Android ? 0 : 900); }, window.Android ? 1600 : 0); };
-  if (document.readyState === 'complete') start(); else addEventListener('load', start);
+  window.__mncShown = function () { if (!(A && A.ready)) hideAfter(900); };
+  function painted() {
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      if (A && A.ready) { A.ready(); setTimeout(function () { hideAfter(900); }, 50); }
+      else if (!A) hideAfter(900);
+      else setTimeout(function () { hideAfter(0); }, 1600);   // 예전 앱
+    }); });
+  }
+  if (document.readyState !== 'loading') painted(); else document.addEventListener('DOMContentLoaded', painted);
 })();
 </script>
 </body>
