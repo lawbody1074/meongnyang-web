@@ -216,15 +216,19 @@ function petEdit(i) {
 
 // 키보드 높이 (앱이 알려줌): 키보드가 떠 있으면 아래 여백 없앰
 // 키보드: 떠 있는 창(시트)을 키보드 높이만큼 올려서 입력칸이 키보드 바로 위에 오게
-let kbNative = 0;
+let kbNative = 0, fullH = innerHeight;
 function applyKb() {
+  if (kbNative === 0) fullH = Math.max(fullH, innerHeight);
+  // 폰이 이미 화면을 줄여줬으면 그만큼은 빼고, 모자란 만큼만 올림 (두 번 올라가지 않게)
+  const shrunk = Math.max(0, fullH - innerHeight);
   const vv = window.visualViewport, vvk = vv ? Math.max(0, innerHeight - vv.height - vv.offsetTop) : 0;
-  const k = Math.max(kbNative, vvk > 80 ? vvk : 0);
+  const k = Math.max(0, kbNative - shrunk, vvk > 80 ? vvk : 0);
   document.body.style.setProperty('--kb', k + 'px');
-  document.body.classList.toggle('ime', k > 0);
-  if (k > 0) setTimeout(() => document.activeElement?.scrollIntoView?.({ block: 'nearest' }), 60);
+  document.body.classList.toggle('ime', kbNative > 0 || shrunk > 120 || k > 0);
+  if (kbNative > 0 || k > 0) setTimeout(() => document.activeElement?.scrollIntoView?.({ block: 'nearest' }), 60);
 }
-window.__mncIme = h => { kbNative = h; applyKb(); };
+window.__mncIme = h => { kbNative = h; applyKb(); setTimeout(applyKb, 250); };
+addEventListener('resize', applyKb);
 window.visualViewport && visualViewport.addEventListener('resize', applyKb);
 
 // ---- 사진에서 얼굴 위치 고르기: 동그라미를 끌어서 옮기고, 아래 막대로 크기 ----
