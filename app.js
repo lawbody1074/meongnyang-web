@@ -289,6 +289,7 @@ function openDrawer() {
     <div class="dr-lbl">기능</div>
     ${Object.keys(FEATS).map(k => `<button class="dr-it${(D.prefs.feat || 'breath') === k ? ' on' : ''}" data-feat="${k}"><span>${featIc(k)}</span>${FEATS[k].name}</button>`).join('')}
     <div class="dr-lbl">병원</div>
+    <button class="dr-it" id="dRec"><span>📋</span>기록 QR 보여주기</button>
     <button class="dr-it" id="dQr"><span>📷</span>QR로 검사 결과 받기</button>
     <button class="dr-it" id="dHos"><span>🏥</span>다니는 병원${D.hospital.name ? `<em>${esc(D.hospital.name)}</em>` : ''}</button>
     <div class="dr-lbl">앱</div>
@@ -301,25 +302,89 @@ function openDrawer() {
     closeDrawer();
     if (t.dataset.feat) { setFeat(t.dataset.feat); go('home'); }
     else if (t.id === 'dQr') Exam.scan();
+    else if (t.id === 'dRec') showRecordQR();
     else if (t.id === 'dHos') hospitalSet();
     else if (t.id === 'dSet') appSettings();
   };
 }
 function closeDrawer() { drawer.hidden = true; }
 
+// 아는 병원: 이름을 치다가 맞으면 "카톡 주소를 추가할까요?" 물어봄 (목록은 화면에 안 보임)
+const HOSPITALS = [
+  { keys: ['보듬'], name: '보듬동물병원', area: '가야동', ch: '_UieBxb', logo: 'hosp-bodeum.png' },
+];
 function hospitalSet() {
-  openSheet(`<h2>다니는 병원</h2>
-    <input type="text" id="sHn" value="${esc(D.hospital.name)}" placeholder="병원 이름">
-    <input type="text" id="sHc" value="${D.hospital.ch ? 'pf.kakao.com/' + esc(D.hospital.ch) : ''}" placeholder="병원 카톡 채널 주소">
-    <details><summary style="font-size:14px;font-weight:500;color:var(--mute)">채널 주소는 어디서?</summary>
-      <p>병원 카카오톡 채널에서 '공유 → 링크 복사'를 누르면 나와요. 넣어두면 '병원에 보내기'가 그 병원 대화방으로 바로 열려요.</p></details>
+  let ch = D.hospital.ch || '', asked = '';
+  const draw = () => openSheet(`<h2>다니는 병원</h2>
+    <input type="text" id="sHn" value="${esc(D.hospital.name)}" placeholder="병원 이름" autocomplete="off" enterkeyhint="done">
+    <div class="hcard" id="hc">${ch ? `${D.hospital.logo ? `<img src="${D.hospital.logo}" alt="">` : '<span class="hk">💬</span>'}<span><b>카톡 연결됨</b><small class="mute">병원에 보내기 → 이 병원 대화방</small></span><button class="ib x" id="hx" aria-label="연결 끊기">✕</button>` : ''}</div>
+    ${ch ? '' : `<button class="cta light" id="hq">📷 병원 카톡 QR 찍기</button>
+    <div class="mute" style="font-size:13px;margin-top:-4px">병원 카운터의 카카오톡 채널 QR을 찍으면 카톡이 연결돼요</div>`}
     <button class="cta" id="sOk">저장</button>`);
-  $('#sOk').onclick = () => {
-    D.hospital.name = $('#sHn').value.trim();
-    const m = $('#sHc').value.match(/_[A-Za-z0-9]+/); D.hospital.ch = m ? m[0] : '';
-    save(); closeSheet(); toast('저장했어요');
+  const bind = () => {
+    const inp = $('#sHn');
+    inp.oninput = () => {
+      const q = inp.value.replace(/\s/g, '');
+      if (q.length < 2) return;
+      const h = HOSPITALS.find(h => h.keys.some(k => q.includes(k) || k.includes(q)) || h.name.includes(q));
+      if (!h || asked === h.ch || ch === h.ch) return;
+      asked = h.ch; inp.blur();
+      const box = document.createElement('div'); box.className = 'hask';
+      box.innerHTML = `<img src="${h.logo}" alt=""><div><b>${esc(h.area)} ${esc(h.name)}</b>카톡 주소를 자동으로 추가할까요?</div>
+        <div class="hask-b"><button class="cta light" data-n>아니요</button><button class="cta" data-y>추가</button></div>`;
+      inp.after(box);
+      box.querySelector('[data-n]').onclick = () => box.remove();
+      box.querySelector('[data-y]').onclick = () => {
+        D.hospital = { name: h.name, ch: h.ch, logo: h.logo, area: h.area }; ch = h.ch; save(); draw(); bind(); toast('카톡을 연결했어요');
+      };
+    };
+    inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } };
+    const x = $('#hx'); if (x) x.onclick = () => { ch = ''; D.hospital.ch = ''; D.hospital.logo = ''; save(); draw(); bind(); };
+    const q = $('#hq'); if (q) q.onclick = () => { const typed = $('#sHn').value.trim(); qrScan('병원 카톡 QR을 비춰주세요', text => {
+      const m = String(text).match(/pf\.kakao\.com\/(_[A-Za-z0-9]+)/); if (!m) return false;
+      return () => {
+        const h = HOSPITALS.find(h => h.ch === m[1]);
+        D.hospital = h ? { name: h.name, ch: h.ch, logo: h.logo, area: h.area } : { ...D.hospital, name: typed || D.hospital.name, ch: m[1], logo: '' };
+        save(); toast('카톡을 연결했어요'); hospitalSet();
+      };
+    }); };
+    $('#sOk').onclick = () => { D.hospital.name = $('#sHn').value.trim(); save(); closeSheet(); toast('저장했어요'); };
   };
+  draw(); bind();
 }
+
+const qrScan = (t, h) => Exam.scanCore(t, h);
+// ---- 기록 QR 보여주기: 지금까지 기록을 QR 하나에 담아 병원 직원 폰으로 넘김 ----
+async function packRecords() {
+  const p = D.pet, now = Math.floor(Date.now() / 6e4), ago = t => now - Math.floor(t / 6e4), cut = 60 * 24 * 90;
+  const L = f => (p.logs?.[f] || []).filter(r => ago(r.t) < cut);
+  const tagI = { '밥 먹기 전': 1, '밥 먹은 뒤': 2, '인슐린 전': 3 };
+  const x = { v: 1, n: p.name, c: p.cat ? 1 : 0, h: D.hospital.name || '', t: now,
+    b: p.recs.filter(r => ago(r.t) < cut).slice(-40).map(r => [ago(r.t), r.bpm, r.st === 'awake' ? 1 : 0]),
+    tp: L('temp').slice(-15).map(r => [ago(r.t), Math.round(r.v * 10)]),
+    w: L('wt').slice(-15).map(r => [ago(r.t), Math.round(r.v * 100)]),
+    g: L('glu').slice(-40).map(r => [ago(r.t), Math.round(r.v), tagI[r.tag] || 0]) };
+  let txt = JSON.stringify(x), mark = 'j';
+  if (window.CompressionStream) {
+    const z = new Uint8Array(await new Response(new Blob([txt]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
+    let b = ''; z.forEach(c => b += String.fromCharCode(c)); txt = btoa(b); mark = 'z';
+  } else txt = btoa(unescape(encodeURIComponent(txt)));
+  return { url: 'https://lawbody1074.github.io/meongnyang-web/v.html#' + mark + txt.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), x };
+}
+function loadQRGen() {
+  return window.qrcode ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'qrcode.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+}
+async function showRecordQR() {
+  const [{ url, x }] = await Promise.all([packRecords(), loadQRGen()]);
+  const q = qrcode(0, 'L'); q.addData(url); q.make();
+  const cnt = [['호흡수', x.b.length], ['체온', x.tp.length], ['몸무게', x.w.length], ['혈당', x.g.length]].filter(c => c[1]);
+  openSheet(`<h2>📋 기록 QR 보여주기</h2>
+    <div class="mute" style="margin-top:-6px">병원 직원이 휴대폰 카메라로 찍으면 ${esc(D.pet.name)}의 기록이 열려요</div>
+    <div class="qrshow"><img src="${q.createDataURL(6, 3)}" alt="기록 QR"></div>
+    <div class="mute" style="text-align:center">${cnt.length ? '최근 90일 · ' + cnt.map(c => c[0] + ' ' + c[1] + '개').join(' · ') : '아직 기록이 없어요'}</div>
+    <button class="cta light" data-close>닫기</button>`);
+}
+
 function appSettings() {
   const seg = (k, opts) => `<div class="seg2">${opts.map(([v, l]) => `<button data-k="${k}" data-v="${v}" class="${String(D.prefs[k]) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
   openSheet(`<h2>설정</h2>
@@ -745,9 +810,9 @@ function chart(rs) {
 const IC_SLEEP = '<img class="ic-sl" src="ic-sleep.png" alt="">';
 const FEATS = {
   breath: { name: '수면 호흡수', short: '호흡수', color: '#E9694A' },
-  glu: { name: '혈당', short: '혈당', ic: '🩸', unit: 'mg/dL', color: '#D2476E', dec: 0, ph: '예: 180' },
   temp: { name: '체온', short: '체온', ic: '🌡️', unit: '°C', color: '#DA8423', dec: 1, ph: '예: 38.6' },
   wt: { name: '몸무게', short: '몸무게', ic: '⚖️', unit: 'kg', color: '#3F9A78', dec: 2, ph: '예: 5.4' },
+  glu: { name: '혈당', short: '혈당', ic: '🩸', unit: 'mg/dL', color: '#D2476E', dec: 0, ph: '예: 180' },
 };
 const ALARM_FEATS = ['breath', 'glu'];
 const featIc = (f, cls = 'fic') => f === 'breath' ? IC_SLEEP : `<span class="${cls}">${FEATS[f].ic}</span>`;
@@ -933,8 +998,14 @@ const Exam = (() => {
   }
 
   function scan() {
-    let stream = null, stop = false;
-    openSheet(`<div style="font-size:17px;font-weight:800;text-align:center">검사 결과 QR을 비춰주세요</div>
+    scanCore('검사 결과 QR을 비춰주세요', text => {
+      const x = decode(text); if (!x) return false;
+      return () => { show(x, store(x)); home(); };
+    });
+  }
+  function scanCore(title, handle) {
+    let stream = null, stop = false, bad = '';
+    openSheet(`<div style="font-size:17px;font-weight:800;text-align:center">${title}</div>
       <div class="qrbox"><video id="qv" playsinline muted></video><div class="qrframe"></div></div>
       <button class="cta light" data-close>취소</button>`,
       () => { stop = true; stream && stream.getTracks().forEach(t => t.stop()); });
@@ -950,9 +1021,9 @@ const Exam = (() => {
             cx.drawImage(v, 0, 0, w, h);
             const q = jsQR(cx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: 'dontInvert' });
             if (q) {
-              const x = decode(q.data);
-              if (x) { vibrate(60); stop = true; stream.getTracks().forEach(t => t.stop()); onSheetClose = null; show(x, store(x)); home(); return; }
-              toast('멍냥체크 결과 QR이 아니에요');
+              const act = handle(q.data);   // 맞는 QR이면 할 일(함수)을 돌려줌
+              if (act) { vibrate(60); stop = true; stream.getTracks().forEach(t => t.stop()); onSheetClose = null; closeSheet(); act(); return; }
+              if (bad !== q.data) { bad = q.data; toast('맞는 QR이 아니에요'); }
             }
           }
           setTimeout(tick, 150);
@@ -977,7 +1048,7 @@ const Exam = (() => {
   function bind() {
     const c = $('#exCard'); if (c) c.onclick = () => show(D.exams.at(-1), false);
   }
-  return { decode, scan, show, card, bind, fromUrl };
+  return { decode, scan, scanCore, show, card, bind, fromUrl };
 })();
 
 // ================= 시작 =================
@@ -986,5 +1057,5 @@ try { const lf = A && A.takeLaunch ? A.takeLaunch() : ''; if (FEATS[lf]) D.prefs
 home();
 Exam.fromUrl();
 syncAlarms();
-window.__mnc = { go, D, result, Exam, openDrawer, petPicker, petEdit, appSettings }; // 화면 확인용
+window.__mnc = { go, D, result, Exam, hospitalSet, showRecordQR, packRecords, openDrawer, petPicker, petEdit, appSettings }; // 화면 확인용
 })();
