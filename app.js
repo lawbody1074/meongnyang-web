@@ -313,14 +313,41 @@ function closeDrawer() { drawer.hidden = true; }
 const HOSPITALS = [
   { keys: ['보듬'], name: '보듬동물병원', area: '가야동', ch: '_UieBxb', logo: 'hosp-bodeum.png' },
 ];
-function hospitalSet() {
-  let ch = D.hospital.ch || '', asked = '';
+const nameFrom = t => String(t || '').split(/\n/)[0].replace(/https?:\S+/, '').trim().slice(0, 30);
+const chOf = t => { const m = String(t || '').match(/pf\.kakao\.com\/(_[A-Za-z0-9]+)/); return m ? m[1] : ''; };
+let hospOpen = null;   // 다니는 병원 창이 열려 있을 때: 복사한 링크 확인용
+function connectHosp(ch, name) {
+  const h = HOSPITALS.find(h => h.ch === ch);
+  D.hospital = h ? { name: h.name, ch, logo: h.logo, area: h.area } : { name: name || D.hospital.name || '', ch, logo: '' };
+  save(); vibrate(40); toast('카톡을 연결했어요');
+}
+function hospitalSet(offer) {
+  let ch = D.hospital.ch || '', asked = '', lastClip = '', lastText = offer ? offer.text : '';
   const draw = () => openSheet(`<h2>다니는 병원</h2>
     <input type="text" id="sHn" value="${esc(D.hospital.name)}" placeholder="병원 이름" autocomplete="off" enterkeyhint="done">
-    <div class="hcard" id="hc">${ch ? `${D.hospital.logo ? `<img src="${D.hospital.logo}" alt="">` : '<span class="hk">💬</span>'}<span><b>카톡 연결됨</b><small class="mute">병원에 보내기 → 이 병원 대화방</small></span><button class="pill2" id="hx">다른 병원으로</button>` : ''}</div>
-    ${ch ? '' : `<button class="cta light" id="hq">📷 병원 카톡 QR 찍기</button>
-    <div class="mute" style="font-size:13px;margin-top:-4px">병원 카운터의 카카오톡 채널 QR을 찍으면 카톡이 연결돼요</div>`}
+    ${ch ? `<div class="hcard">${D.hospital.logo ? `<img src="${D.hospital.logo}" alt="">` : '<span class="hk">💬</span>'}<span><b>카톡 연결됨</b><small class="mute">병원에 보내기 → 이 병원 대화방</small></span><button class="pill2" id="hx">다른 병원으로</button></div>`
+    : `<div class="kguide"><b>💬 병원 카톡 연결 <small class="mute">(안 해도 돼요)</small></b>
+        <ol><li>카톡에서 병원 채널을 열어요</li><li>오른쪽 위 <b>공유</b> → <b>링크 복사</b></li><li>여기로 돌아오면 <b>저절로 연결</b>돼요</li></ol>
+        <div class="kbtns"><button class="pill2" id="hq">📷 QR 찍기</button><button class="pill2" id="hm">✏️ 주소 직접 넣기</button></div>
+        <div id="hmb" hidden><input type="text" id="sHc" placeholder="pf.kakao.com/_로 시작하는 주소" autocomplete="off"><button class="cta light" id="hmok" style="height:46px;margin-top:8px">연결</button></div></div>`}
+    <div id="hoffer"></div>
     <button class="cta" id="sOk">저장</button>`);
+  const reopen = () => { draw(); bind(); };
+  // 복사해 둔 카톡 링크가 있으면 "연결할까요?" 물어보기
+  const offerBox = (id, label) => {
+    if (!id || id === ch) return;
+    const o = $('#hoffer'); if (!o) return;
+    const h = HOSPITALS.find(h => h.ch === id);
+    o.innerHTML = `<div class="hask">${h ? `<img src="${h.logo}" alt="">` : ''}<div><b>${h ? esc(h.area + ' ' + h.name) : '복사한 병원 카톡'}</b>${label || '이 카톡 채널로 연결할까요?'}</div>
+      <div class="hask-b"><button class="cta light" data-n>아니요</button><button class="cta" data-y>연결</button></div></div>`;
+    o.querySelector('[data-n]').onclick = () => o.innerHTML = '';
+    o.querySelector('[data-y]').onclick = () => { connectHosp(id, $('#sHn').value.trim() || nameFrom(lastText)); ch = id; reopen(); };
+  };
+  const checkClip = () => {
+    if (ch || !A || !A.readClip) return;
+    let t = ''; try { t = A.readClip(); } catch (e) {}
+    const id = chOf(t); if (id && id !== lastClip) { lastClip = id; lastText = t; offerBox(id); }
+  };
   const bind = () => {
     const inp = $('#sHn');
     inp.oninput = () => {
@@ -334,32 +361,44 @@ function hospitalSet() {
         <div class="hask-b"><button class="cta light" data-n>아니요</button><button class="cta" data-y>추가</button></div>`;
       inp.after(box);
       box.querySelector('[data-n]').onclick = () => box.remove();
-      box.querySelector('[data-y]').onclick = () => {
-        D.hospital = { name: h.name, ch: h.ch, logo: h.logo, area: h.area }; ch = h.ch; save(); draw(); bind(); toast('카톡을 연결했어요');
-      };
+      box.querySelector('[data-y]').onclick = () => { connectHosp(h.ch); ch = h.ch; reopen(); };
     };
     inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } };
-    const x = $('#hx'); if (x) x.onclick = () => {   // 다른 병원으로 바꾸기: 연결 풀고 이름 비우고 다시 입력
-      ch = ''; asked = ''; D.hospital = { name: '', ch: '' }; save(); draw(); bind(); $('#sHn').focus();
-    };
+    const x = $('#hx'); if (x) x.onclick = () => { ch = ''; asked = ''; D.hospital = { name: '', ch: '' }; save(); reopen(); $('#sHn').focus(); };
     const q = $('#hq'); if (q) q.onclick = () => { const typed = $('#sHn').value.trim(); qrScan('병원 카톡 QR을 비춰주세요', text => {
-      const m = String(text).match(/pf\.kakao\.com\/(_[A-Za-z0-9]+)/); if (!m) return false;
-      return () => {
-        const h = HOSPITALS.find(h => h.ch === m[1]);
-        D.hospital = h ? { name: h.name, ch: h.ch, logo: h.logo, area: h.area } : { ...D.hospital, name: typed || D.hospital.name, ch: m[1], logo: '' };
-        save(); toast('카톡을 연결했어요'); hospitalSet();
-      };
+      const id = chOf(text); if (!id) return false;
+      return () => { connectHosp(id, typed); hospitalSet(); };
     }); };
+    const hm = $('#hm'); if (hm) hm.onclick = () => { $('#hmb').hidden = false; $('#sHc').focus(); };
+    const hmok = $('#hmok'); if (hmok) hmok.onclick = () => {
+      const v = $('#sHc').value.trim(), id = chOf(v) || (/^_[A-Za-z0-9]+$/.test(v) ? v : '');
+      if (!id) return toast('pf.kakao.com/_ 로 시작하는 주소를 넣어주세요');
+      connectHosp(id, $('#sHn').value.trim()); ch = id; reopen();
+    };
     $('#sOk').onclick = () => {
       const n = $('#sHn').value.trim();
-      // 연결된 병원과 다른 이름으로 바꿨으면 카톡 연결은 풀기 (엉뚱한 병원으로 보내지 않게)
-      if (ch && n && n !== D.hospital.name) { D.hospital = { name: n, ch: '' }; toast('병원을 바꿨어요'); }
-      else { D.hospital.name = n; toast('저장했어요'); }
-      save(); closeSheet();
+      if (ch && n && n !== D.hospital.name && !HOSPITALS.some(h => h.ch === ch && h.name === n)) { D.hospital = { ...D.hospital, name: n }; }
+      else D.hospital.name = n;
+      save(); closeSheet(); toast('저장했어요');
     };
+    if (offer) { offerBox(chOf(offer.text), '공유받은 카톡 채널로 연결할까요?'); offer = null; }
+    else checkClip();
   };
   draw(); bind();
+  hospOpen = checkClip;
+  onSheetClose = () => { hospOpen = null; };
 }
+// 카톡으로 갔다가 돌아오면: 병원 창이 열려 있으면 복사한 링크 확인
+window.__mncResume = () => { if (hospOpen && !sheet.hidden) setTimeout(hospOpen, 300); };
+// 카톡 '공유 → 멍냥체크'로 받은 병원 링크
+function takeShared() {
+  let t = ''; try { t = A && A.takeShared ? A.takeShared() : ''; } catch (e) {}
+  if (!chOf(t)) return;
+  const name = t.split(/\n/)[0].replace(/https?:\S+/, '').trim();
+  if (name && !D.hospital.name) { D.hospital.name = name; save(); }
+  hospitalSet({ text: t });
+}
+window.__mncShared = () => { closeDrawer(); takeShared(); };
 
 const qrScan = (t, h) => Exam.scanCore(t, h);
 // ---- 기록 QR 보여주기: 지금까지 기록을 QR 하나에 담아 병원 직원 폰으로 넘김 ----
@@ -1094,5 +1133,6 @@ try { const lf = A && A.takeLaunch ? A.takeLaunch() : ''; if (FEATS[lf]) D.prefs
 home();
 Exam.fromUrl();
 syncAlarms();
+takeShared();
 window.__mnc = { go, D, result, Exam, hospitalSet, showRecordQR, sendRecords, recordText, packRecords, openDrawer, petPicker, petEdit, appSettings }; // 화면 확인용
 })();

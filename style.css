@@ -239,3 +239,9 @@ body.ime .sheet-card{padding-bottom:12px;max-height:calc(100% - var(--top) - 8px
 .dr-lbl{font-size:12px}
 .dr-lbl:not(:first-of-type){margin-top:10px;border-top:1px solid var(--line);padding-top:14px}
 .dr-head+.dr-lbl{border-top:0;margin-top:0;padding-top:6px}
+.kguide{border:1.5px dashed var(--line);border-radius:16px;padding:12px 14px;font-size:14.5px}
+.kguide ol{margin:8px 0 10px;padding-left:20px;line-height:1.7;color:var(--ink)}
+.kbtns{display:flex;gap:8px}
+#hmb input{margin-top:10px}
+.hcard .hk,.hcard img{flex:none}
+.hcard span.hk{flex:none;display:grid}
