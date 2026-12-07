@@ -215,7 +215,21 @@ function petEdit(i) {
 }
 
 // 키보드 높이 (앱이 알려줌): 키보드가 떠 있으면 아래 여백 없앰
+// 키보드가 화면을 안 줄여주는 폰 대비: 입력칸을 눌렀는데 화면이 그대로면 시트를 화면 위쪽으로 올림
+let imeSeen = false, baseH = innerHeight;
+const isField = el => el && el.matches && el.matches('.sheet-card input[type=text],.sheet-card input:not([type])');
+document.addEventListener('focusin', e => {
+  if (!isField(e.target)) return;
+  imeSeen = false; baseH = innerHeight;
+  setTimeout(() => {
+    if (innerHeight < baseH - 120) imeSeen = true;
+    if (!imeSeen && document.activeElement === e.target) sheet.classList.add('top');
+  }, 450);
+});
+document.addEventListener('focusout', () => setTimeout(() => { if (!isField(document.activeElement)) sheet.classList.remove('top'); }, 80));
+addEventListener('resize', () => { if (innerHeight < baseH - 120) { imeSeen = true; sheet.classList.remove('top'); } });
 window.__mncIme = h => {
+  if (h > 0) { imeSeen = true; sheet.classList.remove('top'); }
   document.body.classList.toggle('ime', h > 0);
   if (h > 0) setTimeout(() => document.activeElement?.scrollIntoView?.({ block: 'end' }), 80);
 };
