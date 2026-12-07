@@ -289,7 +289,7 @@ function openDrawer() {
     <div class="dr-lbl">기능</div>
     ${Object.keys(FEATS).map(k => `<button class="dr-it${(D.prefs.feat || 'breath') === k ? ' on' : ''}" data-feat="${k}"><span>${featIc(k)}</span>${FEATS[k].name}</button>`).join('')}
     <div class="dr-lbl">병원</div>
-    <button class="dr-it" id="dRec"><span>📋</span>기록 QR 보여주기</button>
+    <button class="dr-it" id="dRec"><span>📤</span>기록 병원으로 보내기</button>
     <button class="dr-it" id="dQr"><span>📷</span>QR로 검사 결과 받기</button>
     <button class="dr-it" id="dHos"><span>🏥</span>다니는 병원${D.hospital.name ? `<em>${esc(D.hospital.name)}</em>` : ''}</button>
     <div class="dr-lbl">앱</div>
@@ -302,7 +302,7 @@ function openDrawer() {
     closeDrawer();
     if (t.dataset.feat) { setFeat(t.dataset.feat); go('home'); }
     else if (t.id === 'dQr') Exam.scan();
-    else if (t.id === 'dRec') showRecordQR();
+    else if (t.id === 'dRec') sendRecords();
     else if (t.id === 'dHos') hospitalSet();
     else if (t.id === 'dSet') appSettings();
   };
@@ -317,7 +317,7 @@ function hospitalSet() {
   let ch = D.hospital.ch || '', asked = '';
   const draw = () => openSheet(`<h2>다니는 병원</h2>
     <input type="text" id="sHn" value="${esc(D.hospital.name)}" placeholder="병원 이름" autocomplete="off" enterkeyhint="done">
-    <div class="hcard" id="hc">${ch ? `${D.hospital.logo ? `<img src="${D.hospital.logo}" alt="">` : '<span class="hk">💬</span>'}<span><b>카톡 연결됨</b><small class="mute">병원에 보내기 → 이 병원 대화방</small></span><button class="ib x" id="hx" aria-label="연결 끊기">✕</button>` : ''}</div>
+    <div class="hcard" id="hc">${ch ? `${D.hospital.logo ? `<img src="${D.hospital.logo}" alt="">` : '<span class="hk">💬</span>'}<span><b>카톡 연결됨</b><small class="mute">병원에 보내기 → 이 병원 대화방</small></span><button class="pill2" id="hx">다른 병원으로</button>` : ''}</div>
     ${ch ? '' : `<button class="cta light" id="hq">📷 병원 카톡 QR 찍기</button>
     <div class="mute" style="font-size:13px;margin-top:-4px">병원 카운터의 카카오톡 채널 QR을 찍으면 카톡이 연결돼요</div>`}
     <button class="cta" id="sOk">저장</button>`);
@@ -339,7 +339,9 @@ function hospitalSet() {
       };
     };
     inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } };
-    const x = $('#hx'); if (x) x.onclick = () => { ch = ''; D.hospital.ch = ''; D.hospital.logo = ''; save(); draw(); bind(); };
+    const x = $('#hx'); if (x) x.onclick = () => {   // 다른 병원으로 바꾸기: 연결 풀고 이름 비우고 다시 입력
+      ch = ''; asked = ''; D.hospital = { name: '', ch: '' }; save(); draw(); bind(); $('#sHn').focus();
+    };
     const q = $('#hq'); if (q) q.onclick = () => { const typed = $('#sHn').value.trim(); qrScan('병원 카톡 QR을 비춰주세요', text => {
       const m = String(text).match(/pf\.kakao\.com\/(_[A-Za-z0-9]+)/); if (!m) return false;
       return () => {
@@ -348,7 +350,13 @@ function hospitalSet() {
         save(); toast('카톡을 연결했어요'); hospitalSet();
       };
     }); };
-    $('#sOk').onclick = () => { D.hospital.name = $('#sHn').value.trim(); save(); closeSheet(); toast('저장했어요'); };
+    $('#sOk').onclick = () => {
+      const n = $('#sHn').value.trim();
+      // 연결된 병원과 다른 이름으로 바꿨으면 카톡 연결은 풀기 (엉뚱한 병원으로 보내지 않게)
+      if (ch && n && n !== D.hospital.name) { D.hospital = { name: n, ch: '' }; toast('병원을 바꿨어요'); }
+      else { D.hospital.name = n; toast('저장했어요'); }
+      save(); closeSheet();
+    };
   };
   draw(); bind();
 }
@@ -374,11 +382,40 @@ async function packRecords() {
 function loadQRGen() {
   return window.qrcode ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'qrcode.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
 }
+function recordText() {
+  const p = D.pet, from = Date.now() - 30 * 864e5, p2 = pad2;
+  const d = t => { const x = new Date(t); return `${x.getMonth() + 1}/${x.getDate()} ${p2(x.getHours())}:${p2(x.getMinutes())}`; };
+  const part = (name, unit, rows, val, tag) => {
+    rows = rows.filter(r => r.t >= from); if (!rows.length) return '';
+    const vs = rows.map(val), avg = vs.reduce((a, b) => a + b, 0) / vs.length, dec = unit === 'kg' ? 2 : unit === '°C' ? 1 : 0;
+    return `\n■ ${name} (${unit}) ${rows.length}개 · 평균 ${avg.toFixed(dec)} · 최저 ${Math.min(...vs)} · 최고 ${Math.max(...vs)}\n`
+      + rows.slice(-10).reverse().map(r => `${d(r.t)}  ${val(r)}${tag(r) ? ' ' + tag(r) : ''}`).join('\n') + (rows.length > 10 ? '\n…' : '') + '\n';
+  };
+  const body = part('수면 호흡수', '회/분', p.recs, r => r.bpm, r => r.st === 'awake' ? '깨어 있음' : '')
+    + part('체온', '°C', p.logs?.temp || [], r => r.v, () => '')
+    + part('몸무게', 'kg', p.logs?.wt || [], r => r.v, () => '')
+    + part('혈당', 'mg/dL', p.logs?.glu || [], r => r.v, r => r.tag || '');
+  return `[멍냥체크] ${p.name} (${p.cat ? '고양이' : '강아지'}) 최근 30일 기록\n` + (body || '\n최근 30일 기록이 없어요\n');
+}
+function sendRecords() {
+  openSheet(`<h2>📤 기록 병원으로 보내기</h2>
+    <div class="mute" style="margin-top:-6px">${esc(D.pet.name)}의 기록을 어떻게 보낼까요?</div>
+    <button class="pick" id="rK"><span>💬</span><b>카톡으로 보내기<small>최근 30일 기록을 글로 보내요</small></b></button>
+    <button class="pick" id="rQ"><span>📋</span><b>QR로 보여주기<small>병원 직원이 폰으로 찍어요 (최근 90일)</small></b></button>
+    <button class="cta light" data-close>닫기</button>`);
+  $('#rK').onclick = () => {
+    const text = recordText(), ch = D.hospital.ch; closeSheet();
+    if (A) { A.sendKakao(text, ch); toast(ch ? '문구 복사됨 · 입력창 길게 눌러 붙여넣기' : '병원 대화방을 고르면 돼요'); }
+    else if (navigator.share) navigator.share({ text }).catch(() => {});
+    else { navigator.clipboard?.writeText(text); toast('문구를 복사했어요'); }
+  };
+  $('#rQ').onclick = showRecordQR;
+}
 async function showRecordQR() {
   const [{ url, x }] = await Promise.all([packRecords(), loadQRGen()]);
   const q = qrcode(0, 'L'); q.addData(url); q.make();
   const cnt = [['호흡수', x.b.length], ['체온', x.tp.length], ['몸무게', x.w.length], ['혈당', x.g.length]].filter(c => c[1]);
-  openSheet(`<h2>📋 기록 QR 보여주기</h2>
+  openSheet(`<h2>📋 QR로 보여주기</h2>
     <div class="mute" style="margin-top:-6px">병원 직원이 휴대폰 카메라로 찍으면 ${esc(D.pet.name)}의 기록이 열려요</div>
     <div class="qrshow"><img src="${q.createDataURL(6, 3)}" alt="기록 QR"></div>
     <div class="mute" style="text-align:center">${cnt.length ? '최근 90일 · ' + cnt.map(c => c[0] + ' ' + c[1] + '개').join(' · ') : '아직 기록이 없어요'}</div>
@@ -1057,5 +1094,5 @@ try { const lf = A && A.takeLaunch ? A.takeLaunch() : ''; if (FEATS[lf]) D.prefs
 home();
 Exam.fromUrl();
 syncAlarms();
-window.__mnc = { go, D, result, Exam, hospitalSet, showRecordQR, packRecords, openDrawer, petPicker, petEdit, appSettings }; // 화면 확인용
+window.__mnc = { go, D, result, Exam, hospitalSet, showRecordQR, sendRecords, recordText, packRecords, openDrawer, petPicker, petEdit, appSettings }; // 화면 확인용
 })();

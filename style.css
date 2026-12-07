@@ -225,3 +225,6 @@ body.ime .sheet-card{padding-bottom:12px;max-height:calc(100% - var(--top) - 8px
 .hask-b{display:flex;gap:8px}.hask-b .cta{flex:1;height:48px}
 .qrshow{background:#fff;border-radius:18px;padding:12px;display:grid;place-items:center}
 .qrshow img{width:100%;max-width:300px;image-rendering:pixelated}
+.pick{display:flex;align-items:center;gap:14px;width:100%;padding:16px;border:1.5px solid var(--line);border-radius:18px;background:var(--card);text-align:left;color:var(--ink)}
+.pick:active{border-color:var(--navy)}.pick>span{font-size:28px}.pick b{display:flex;flex-direction:column;font-size:17px;gap:2px}.pick small{font-size:13px;color:var(--mute);font-weight:500}
+.pill2{height:34px;padding:0 12px;border-radius:17px;border:1.5px solid var(--line);color:var(--navy);font-weight:700;font-size:13.5px;white-space:nowrap;background:var(--card)}
