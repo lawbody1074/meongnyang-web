@@ -178,3 +178,8 @@ body.big #app{zoom:1.1}
 .bar .mode img{width:100%;height:100%;display:block}
 .ic-sl{width:28px;height:28px;border-radius:50%;vertical-align:middle;flex:none}
 .cta .ic-sl{width:30px;height:30px;border:2px solid rgba(255,255,255,.85)}
+/* 이름 적는 중 */
+.sheet-card.typing .after-name{display:none}
+.sheet-card .after-name{display:flex;flex-direction:column;gap:12px}
+body.ime .sheet-card{padding-bottom:12px}
+body.ime .sheet-card.typing{border-radius:22px 22px 0 0}

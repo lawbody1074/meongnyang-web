@@ -131,7 +131,7 @@ function home() {
   $('#tBreath') && ($('#tBreath').onclick = () => go('measure'));
   app.querySelectorAll('[data-soon]').forEach(b => b.onclick = () => toast('곧 추가될 기능이에요'));
   if (r) $('#lastCard').onclick = () => go('records');
-  $('#who').onclick = petPicker;
+  $('#who').onclick = () => petUnset() ? petEdit(0) : petPicker();
   $('#menu').onclick = openDrawer;
 }
 
@@ -163,6 +163,8 @@ function avatar(p, size) {
   return p.photo ? `<img class="av" src="${p.photo}" style="width:${size}px;height:${size}px" alt="">`
     : `<span class="av" style="width:${size}px;height:${size}px;font-size:${Math.round(size * .55)}px">${p.cat ? '🐱' : '🐶'}</span>`;
 }
+// 아직 아무것도 안 넣은 상태 (한 마리, 기본 이름, 사진 없음) → 바로 아이 정보 입력
+const petUnset = () => D.pets.length === 1 && D.pets[0].name === '우리 아이' && !D.pets[0].photo;
 function petPicker() {
   openSheet(`<h2>우리 아이</h2>
     ${D.pets.map((p, i) => `<div class="petrow${i === D.ci ? ' on' : ''}" data-i="${i}">${avatar(p, 46)}<b>${esc(p.name)}</b>
@@ -181,10 +183,16 @@ function petEdit(i) {
   openSheet(`<h2>${i < 0 ? '아이 추가' : '아이 정보'}</h2>
     <label class="photo" id="ph">${avatar({ photo, cat }, 96)}<span>사진 ${photo ? '바꾸기' : '넣기'}</span>
       <input type="file" accept="image/*" id="phf" hidden></label>
-    <input type="text" id="sName" value="${esc(p.name)}" placeholder="이름">
     <div class="radio"><button id="sDog" class="${cat ? '' : 'on'}">🐶 강아지</button><button id="sCat" class="${cat ? 'on' : ''}">🐱 고양이</button></div>
-    <button class="cta" id="sOk">저장</button>
-    ${i >= 0 && D.pets.length > 1 ? '<button class="linkbtn" id="sDel">이 아이 지우기</button>' : ''}`);
+    <input type="text" id="sName" value="${esc(p.name === '우리 아이' ? '' : p.name)}" placeholder="이름을 적어주세요" enterkeyhint="done" autocomplete="off">
+    <div class="after-name">
+      <button class="cta" id="sOk">저장</button>
+      ${i >= 0 && D.pets.length > 1 ? '<button class="linkbtn" id="sDel">이 아이 지우기</button>' : ''}</div>`);
+  // 이름 적는 동안: 이름칸이 키보드 바로 위에 오도록 아래 단추는 잠깐 숨김, 키보드 '완료'로 마침
+  const nm = $('#sName');
+  nm.onfocus = () => sheetCard.classList.add('typing');
+  nm.onblur = () => setTimeout(() => sheetCard.classList.remove('typing'), 60);
+  nm.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); nm.blur(); } };
   const redraw = () => { $('#ph').firstElementChild.outerHTML = avatar({ photo, cat }, 96); };
   $('#phf').onchange = e => {
     const f = e.target.files[0]; if (!f) return;
@@ -210,6 +218,12 @@ function petEdit(i) {
     else { del.dataset.sure = 1; del.textContent = `${p.name}의 기록까지 모두 지워져요. 한 번 더 누르면 지워요`; }
   };
 }
+
+// 키보드 높이 (앱이 알려줌): 키보드가 떠 있으면 아래 여백 없앰
+window.__mncIme = h => {
+  document.body.classList.toggle('ime', h > 0);
+  if (h > 0) setTimeout(() => document.activeElement?.scrollIntoView?.({ block: 'end' }), 80);
+};
 
 // ================= 메뉴 (☰) =================
 const drawer = $('#drawer');
