@@ -89,16 +89,18 @@ let cleanup = null;
 function go(name, opt) {
   if (cleanup) { cleanup(); cleanup = null; }
   document.body.classList.toggle('night', name === 'measure');
-  ({ home, measure, records })[name](opt);
+  ({ home, measure, records, logs: logRecords })[name](opt);
   if (history.state?.s !== name) history.pushState({ s: name }, '');
 }
 window.addEventListener('popstate', () => {
+  if (cropOpen) { cropOpen(); history.pushState({ s: cur }, ''); return; }
   if (!drawer.hidden) { closeDrawer(); history.pushState({ s: cur }, ''); return; }
   if (!sheet.hidden) { closeSheet(); history.pushState({ s: cur }, ''); return; }
   if (cur !== 'home') { if (cleanup) { cleanup(); cleanup = null; } document.body.classList.remove('night'); home(); }
 });
 let cur = 'home';
 window.__mncBack = () => {
+  if (cropOpen) { cropOpen(); return true; }
   if (!drawer.hidden) { closeDrawer(); return true; }
   if (!sheet.hidden) { closeSheet(); return true; }
   if (cur !== 'home') { if (cleanup) { cleanup(); cleanup = null; } document.body.classList.remove('night'); home(); return true; }
@@ -108,14 +110,14 @@ window.__mncBack = () => {
 // ================= 첫 화면 =================
 function home() {
   cur = 'home';
+  const f = D.prefs.feat || 'breath'; paintFeat();
   const r = last(), a = avg7();
   app.innerHTML = `
   <div class="bar"><button class="ib" id="menu" aria-label="메뉴">☰</button>
-    <span class="mode" title="수면 호흡수"><img src="ic-sleep.png" alt="수면 호흡수"></span><span style="flex:1"></span>
+    <span class="mode" title="${FEATS[f].name}">${f === 'breath' ? '<img src="ic-sleep.png" alt="">' : FEATS[f].ic}</span><b class="mname">${FEATS[f].short}</b><span style="flex:1"></span>
     <button class="who" id="who">${avatar(D.pet, 34)}<b>${esc(D.pet.name)}</b><i>▾</i></button></div>
   <div class="body">
-    ${tiles()}
-    <div class="card" id="lastCard">
+    ${f !== 'breath' ? logHome(f) : `<div class="card" id="lastCard">
       <div class="lbl">최근 수면 호흡수 ${r ? '<a>기록 ›</a>' : ''}</div>
       ${r ? `<div class="big"><span class="n" style="color:${COL[level(r.bpm)]}">${r.bpm}</span><span class="u">회/분</span>
         <span class="chip" style="color:${COL[level(r.bpm)]};background:${BG[level(r.bpm)]}">${SHORT[level(r.bpm)]}</span></div>
@@ -123,14 +125,14 @@ function home() {
         ${D.recs.length > 1 ? spark(D.recs.slice(-14)) : ''}`
       : `<div style="font-size:17px;font-weight:700">아직 기록이 없어요</div><div class="mute">호흡수를 눌러 재보세요</div>`}
     </div>
-    <button class="cta" id="go"><img class="ic-sl" src="ic-sleep.png" alt=""> 호흡수 재기</button>
+    <button class="cta" id="go">${IC_SLEEP} 호흡수 재기</button>`}
+    ${ALARM_FEATS.includes(f) ? alarmCard(f) : ''}
     ${Exam.card()}
   </div>`;
   Exam.bind();
-  $('#go').onclick = () => go('measure');
-  $('#tBreath') && ($('#tBreath').onclick = () => go('measure'));
-  app.querySelectorAll('[data-soon]').forEach(b => b.onclick = () => toast('곧 추가될 기능이에요'));
-  if (r) $('#lastCard').onclick = () => go('records');
+  $('#go').onclick = () => f === 'breath' ? go('measure') : addLog(f);
+  if ($('#lastCard a')) $('#lastCard').onclick = () => f === 'breath' ? go('records') : go('logs', f);
+  $('#alarm') && ($('#alarm').onclick = () => alarmSheet(f));
   $('#who').onclick = () => petUnset() ? petEdit(0) : petPicker();
   $('#menu').onclick = openDrawer;
 }
@@ -193,17 +195,10 @@ function petEdit(i) {
   nm.onfocus = () => sheetCard.classList.add('typing');
   nm.onblur = () => setTimeout(() => sheetCard.classList.remove('typing'), 60);
   nm.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); nm.blur(); } };
-  const redraw = () => { $('#ph').firstElementChild.outerHTML = avatar({ photo, cat }, 96); };
+  const redraw = () => { $('#ph').firstElementChild.outerHTML = avatar({ photo, cat }, 96); $('#ph span').textContent = photo ? '사진 바꾸기' : '사진 넣기'; };
   $('#phf').onchange = e => {
-    const f = e.target.files[0]; if (!f) return;
-    const img = new Image();
-    img.onload = () => {   // 가운데를 정사각형으로 잘라 작게 저장
-      const c = document.createElement('canvas'), S = 192, m = Math.min(img.width, img.height);
-      c.width = c.height = S;
-      c.getContext('2d').drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, S, S);
-      photo = c.toDataURL('image/jpeg', .82); URL.revokeObjectURL(img.src); redraw();
-    };
-    img.src = URL.createObjectURL(f);
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    cropPhoto(f, url => { photo = url; redraw(); });
   };
   $('#sDog').onclick = () => { cat = false; $('#sDog').classList.add('on'); $('#sCat').classList.remove('on'); redraw(); };
   $('#sCat').onclick = () => { cat = true; $('#sCat').classList.add('on'); $('#sDog').classList.remove('on'); redraw(); };
@@ -225,15 +220,56 @@ window.__mncIme = h => {
   if (h > 0) setTimeout(() => document.activeElement?.scrollIntoView?.({ block: 'end' }), 80);
 };
 
+// ---- 사진에서 얼굴 위치 고르기: 동그라미를 끌어서 옮기고, 아래 막대로 크기 ----
+let cropOpen = null;
+function cropPhoto(file, done) {
+  const img = new Image(), src = URL.createObjectURL(file);
+  img.onload = () => {
+    const ov = document.createElement('div'); ov.className = 'crop';
+    ov.innerHTML = `<div class="crop-top">얼굴이 동그라미 안에 오게 맞춰주세요</div>
+      <div class="crop-stage"><img src="${src}" alt=""><div class="crop-c"></div></div>
+      <div class="crop-size"><span>작게</span><input type="range" min="15" max="100" value="60"><span>크게</span></div>
+      <div class="crop-btns"><button class="cta light" data-x>취소</button><button class="cta" data-ok>완료</button></div>`;
+    document.body.appendChild(ov);
+    const st = ov.querySelector('.crop-stage'), im = st.querySelector('img'), c = st.querySelector('.crop-c'), rg = ov.querySelector('input');
+    let W, H, d, cx, cy;
+    const fit = () => {   // 사진을 화면에 맞추기
+      const box = st.getBoundingClientRect(), k = Math.min(box.width / img.width, box.height / img.height);
+      W = img.width * k; H = img.height * k; im.style.width = W + 'px'; im.style.height = H + 'px';
+      if (cx === undefined) { cx = W / 2; cy = H / 2; }
+      draw();
+    };
+    const draw = () => {
+      d = Math.min(W, H) * rg.value / 100;
+      cx = Math.max(d / 2, Math.min(W - d / 2, cx)); cy = Math.max(d / 2, Math.min(H - d / 2, cy));
+      const ox = (st.clientWidth - W) / 2, oy = (st.clientHeight - H) / 2;
+      Object.assign(c.style, { width: d + 'px', height: d + 'px', left: ox + cx - d / 2 + 'px', top: oy + cy - d / 2 + 'px' });
+    };
+    let drag = null;
+    st.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, cx, cy }; st.setPointerCapture(e.pointerId); });
+    st.addEventListener('pointermove', e => { if (!drag) return; cx = drag.cx + e.clientX - drag.x; cy = drag.cy + e.clientY - drag.y; draw(); });
+    st.addEventListener('pointerup', () => drag = null);
+    rg.oninput = draw;
+    const close = () => { ov.remove(); URL.revokeObjectURL(src); cropOpen = null; };
+    ov.querySelector('[data-x]').onclick = close;
+    ov.querySelector('[data-ok]').onclick = () => {
+      const k = img.width / W, S = 256, cv = document.createElement('canvas'); cv.width = cv.height = S;
+      cv.getContext('2d').drawImage(img, (cx - d / 2) * k, (cy - d / 2) * k, d * k, d * k, 0, 0, S, S);
+      done(cv.toDataURL('image/jpeg', .85)); close();
+    };
+    cropOpen = close;
+    requestAnimationFrame(fit);
+  };
+  img.src = src;
+}
+
 // ================= 메뉴 (☰) =================
 const drawer = $('#drawer');
 function openDrawer() {
   drawer.innerHTML = `<div class="dr-bg" data-dclose></div><nav class="dr">
     <div class="dr-head">${avatar(D.pet, 44)}<b>${esc(D.pet.name)}</b></div>
     <div class="dr-lbl">기능</div>
-    <button class="dr-it on" data-go="measure"><span><img class="ic-sl" src="ic-sleep.png" alt=""></span>수면 호흡수</button>
-    <button class="dr-it off" data-soon><span>🩸</span>혈당<em>준비 중</em></button>
-    <button class="dr-it off" data-soon><span>💊</span>복약 지도<em>준비 중</em></button>
+    ${Object.keys(FEATS).map(k => `<button class="dr-it${(D.prefs.feat || 'breath') === k ? ' on' : ''}" data-feat="${k}"><span>${featIc(k)}</span>${FEATS[k].name}</button>`).join('')}
     <div class="dr-lbl">병원</div>
     <button class="dr-it" id="dQr"><span>📷</span>QR로 검사 결과 받기</button>
     <button class="dr-it" id="dHos"><span>🏥</span>다니는 병원${D.hospital.name ? `<em>${esc(D.hospital.name)}</em>` : ''}</button>
@@ -245,7 +281,7 @@ function openDrawer() {
     const t = e.target.closest('[data-dclose],.dr-it'); if (!t) return;
     if (t.hasAttribute('data-soon')) return toast('곧 추가될 기능이에요');
     closeDrawer();
-    if (t.dataset.go) go(t.dataset.go);
+    if (t.dataset.feat) { setFeat(t.dataset.feat); go('home'); }
     else if (t.id === 'dQr') Exam.scan();
     else if (t.id === 'dHos') hospitalSet();
     else if (t.id === 'dSet') appSettings();
@@ -687,6 +723,144 @@ function chart(rs) {
     ${rs.length > 1 ? `<text x="${x(rs.length - 1)}" y="${H - 5}" font-size="11" fill="#8C7167" text-anchor="middle">${when(rs[rs.length - 1].t).split(' ')[0]}</text>` : ''}</svg>`;
 }
 
+// ================= 기능: 혈당 · 체온 · 몸무게 (+ 재는 시간 알림) =================
+const IC_SLEEP = '<img class="ic-sl" src="ic-sleep.png" alt="">';
+const FEATS = {
+  breath: { name: '수면 호흡수', short: '호흡수', color: '#E9694A' },
+  glu: { name: '혈당', short: '혈당', ic: '🩸', unit: 'mg/dL', color: '#D2476E', dec: 0, ph: '예: 180' },
+  temp: { name: '체온', short: '체온', ic: '🌡️', unit: '°C', color: '#DA8423', dec: 1, ph: '예: 38.6' },
+  wt: { name: '몸무게', short: '몸무게', ic: '⚖️', unit: 'kg', color: '#3F9A78', dec: 2, ph: '예: 5.4' },
+};
+const ALARM_FEATS = ['breath', 'glu'];
+const featIc = (f, cls = 'fic') => f === 'breath' ? IC_SLEEP : `<span class="${cls}">${FEATS[f].ic}</span>`;
+const logs = f => { const p = D.pet; p.logs = p.logs || {}; return (p.logs[f] = p.logs[f] || []); };
+function setFeat(f) { D.prefs.feat = FEATS[f] ? f : 'breath'; save(); paintFeat(); }
+function paintFeat() { document.body.style.setProperty('--navy', FEATS[D.prefs.feat || 'breath'].color); }
+// 상태: [단계 0 좋음 / 1 주의 / 2 위험, 짧은 말, 할 일]
+function judge(f, v) {
+  if (f === 'glu') return v < 60 ? [2, '낮음', '저혈당일 수 있어요. 바로 병원에 연락하세요']
+    : v > 400 ? [2, '아주 높음', '병원에 연락하세요'] : v > 250 ? [1, '높음', '다음에 재도 높으면 병원에 알려주세요'] : [0, '괜찮음', ''];
+  if (f === 'temp') return v < 36.5 ? [2, '낮음', '몸을 따뜻하게 하고 병원에 연락하세요'] : v < 37.5 ? [1, '조금 낮음', '조금 뒤 다시 재보세요']
+    : v > 40.5 ? [2, '높음', '병원에 연락하세요'] : v > 39.3 ? [1, '조금 높음', '조금 뒤 다시 재보세요'] : [0, '정상', ''];
+  return null;
+}
+const fmt = (f, v) => { const s = Number(v).toFixed(FEATS[f].dec); return s.includes('.') ? s.replace(/0+$/, '').replace(/\.$/, '') : s; };
+function miniChart(f, rs, H = 46, big) {
+  if (rs.length < 2 && !big) return '';
+  const W = 320, vs = rs.map(r => r.v), lo = Math.min(...vs), hi = Math.max(...vs), pad = (hi - lo) * .2 || (f === 'wt' ? .5 : f === 'temp' ? .5 : 20);
+  const a = lo - pad, b = hi + pad, L = big ? 34 : 6, B = H - (big ? 20 : 4), T = 6;
+  const x = i => rs.length < 2 ? W / 2 : L + (W - L - 8) * i / (rs.length - 1), y = v => B - (B - T) * (v - a) / (b - a);
+  const col = r => { const j = judge(f, r.v); return j ? COL[j[0]] : FEATS[f].color; };
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:${H}px;margin-top:8px">
+    ${big ? `<text x="2" y="${y(hi) + 4}" font-size="11" fill="var(--mute)">${fmt(f, hi)}</text><text x="2" y="${y(lo) + 4}" font-size="11" fill="var(--mute)">${fmt(f, lo)}</text>` : ''}
+    <polyline points="${rs.map((r, i) => x(i).toFixed(1) + ',' + y(r.v).toFixed(1)).join(' ')}" fill="none" stroke="${FEATS[f].color}" stroke-width="2.2" stroke-linejoin="round"/>
+    ${rs.map((r, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(r.v).toFixed(1)}" r="${big ? 4.5 : 3.2}" fill="${col(r)}"/>`).join('')}</svg>`;
+}
+
+function logHome(f) {
+  const F = FEATS[f], rs = logs(f), r = rs.at(-1), j = r && judge(f, r.v), prev = rs.at(-2);
+  const diff = f === 'wt' && r && prev ? r.v - prev.v : null;
+  return `<div class="card" id="lastCard">
+      <div class="lbl">최근 ${F.name} ${r ? '<a>기록 ›</a>' : ''}</div>
+      ${r ? `<div class="big"><span class="n" style="color:${j ? COL[j[0]] : 'var(--ink)'}">${fmt(f, r.v)}</span><span class="u">${F.unit}</span>
+          ${j ? `<span class="chip" style="color:${COL[j[0]]};background:${BG[j[0]]}">${j[1]}</span>` : ''}
+          ${diff !== null && Math.abs(diff) >= .005 ? `<span class="chip">${diff > 0 ? '▲' : '▼'} ${fmt(f, Math.abs(diff))}${F.unit}</span>` : ''}</div>
+        <div class="mute" style="margin-top:6px">${when(r.t)}${r.tag ? ' · ' + esc(r.tag) : ''}</div>
+        ${j && j[2] ? `<div class="advice" style="color:${COL[j[0]]}">${j[2]}</div>` : ''}
+        ${miniChart(f, rs.slice(-14))}`
+      : `<div style="font-size:17px;font-weight:700">아직 기록이 없어요</div><div class="mute">아래 단추로 적어보세요</div>`}
+    </div>
+    <button class="cta" id="go">${featIc(f)} ${F.short} 적기</button>`;
+}
+
+function addLog(f) {
+  const F = FEATS[f], now = new Date(), loc = new Date(now - now.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
+  const tags = f === 'glu' ? ['밥 먹기 전', '밥 먹은 뒤', '인슐린 전'] : [];
+  openSheet(`<h2>${featIc(f)} ${F.name} 적기</h2>
+    <div class="numin"><input id="lv" type="text" inputmode="decimal" placeholder="${F.ph}" autocomplete="off" enterkeyhint="done"><span>${F.unit}</span></div>
+    ${tags.length ? `<div class="tags">${tags.map(t => `<button data-t="${t}">${t}</button>`).join('')}</div>` : ''}
+    <button class="cta" id="lok">저장</button>
+    <div class="after-name"><label class="lbl">언제<input type="datetime-local" id="lt" value="${loc}"></label></div>`);
+  let tag = '';
+  sheetCard.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
+    tag = tag === b.dataset.t ? '' : b.dataset.t;
+    sheetCard.querySelectorAll('[data-t]').forEach(x => x.classList.toggle('on', x.dataset.t === tag));
+  });
+  const inp = $('#lv');
+  inp.onfocus = () => sheetCard.classList.add('typing');
+  inp.onblur = () => setTimeout(() => sheetCard.classList.remove('typing'), 60);
+  inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#lok').click(); } };
+  setTimeout(() => inp.focus(), 250);
+  $('#lok').onpointerdown = e => e.preventDefault();   // 키보드 떠 있어도 한 번에 눌리게
+  $('#lok').onclick = () => {
+    const v = parseFloat(inp.value.replace(',', '.'));
+    if (!isFinite(v) || v <= 0) { toast('숫자를 적어주세요'); return inp.focus(); }
+    const t = new Date($('#lt').value).getTime() || Date.now();
+    logs(f).push({ t, v, tag }); logs(f).sort((a, b) => a.t - b.t); save();
+    closeSheet(); vibrate(30);
+    const j = judge(f, v); toast(j && j[0] ? `${fmt(f, v)}${F.unit} · ${j[1]}` : '저장했어요'); home();
+  };
+}
+
+function logRecords(f) {
+  cur = 'logs';
+  const F = FEATS[f], rs = logs(f), all = rs.slice().reverse();
+  app.innerHTML = `
+  <div class="bar"><button class="ib" id="back">‹</button><h1>${F.name} 기록</h1></div>
+  <div class="body">
+    ${all.length ? `<div class="card">${miniChart(f, rs.slice(-30), 170, true)}</div>
+    <div class="card">${all.slice(0, 100).map((r, i) => { const j = judge(f, r.v);
+      return `<div class="rec" data-i="${rs.length - 1 - i}"><i style="background:${j ? COL[j[0]] : F.color}"></i>
+        <span>${when(r.t)}${r.tag ? ` <small class="mute">${esc(r.tag)}</small>` : ''}</span><b style="color:${j ? COL[j[0]] : 'var(--ink)'}">${fmt(f, r.v)}</b></div>`; }).join('')}</div>
+    <div class="mute" style="text-align:center">기록을 누르면 지울 수 있어요</div>`
+    : `<div class="card"><div style="font-size:17px;font-weight:700">아직 기록이 없어요</div></div>`}
+    <button class="cta" id="go">${featIc(f)} ${F.short} 적기</button>
+  </div>`;
+  $('#back').onclick = () => history.back();
+  $('#go').onclick = () => addLog(f);
+  app.querySelectorAll('.rec').forEach(row => row.onclick = () => {
+    const i = +row.dataset.i, r = rs[i];
+    openSheet(`<h2>${when(r.t, true)}</h2><div class="res"><div class="n" style="font-size:52px">${fmt(f, r.v)}</div><div class="s">${F.unit}${r.tag ? ' · ' + esc(r.tag) : ''}</div></div>
+      <button class="cta light" id="rd">지우기</button>`);
+    $('#rd').onclick = () => { rs.splice(i, 1); save(); closeSheet(); logRecords(f); };
+  });
+}
+
+// ---- 재는 시간 알림 ----
+const hm = a => pad2(a.h) + ':' + pad2(a.m);
+function alarmCard(f) {
+  const list = (D.pet.alarms || {})[f] || [], on = list.filter(a => a.on);
+  return `<button class="card alarm" id="alarm"><span class="bell">⏰</span><span class="al-t"><b>재는 시간 알림</b>
+    <small class="mute">${on.length ? on.map(hm).join(' · ') : '꺼짐'}</small></span><i>›</i></button>`;
+}
+function alarmSheet(f) {
+  const p = D.pet; p.alarms = p.alarms || {}; const list = (p.alarms[f] = p.alarms[f] || []);
+  const draw = () => {
+    openSheet(`<h2>⏰ ${FEATS[f].short} 재는 시간 알림</h2>
+      <div class="mute" style="margin-top:-6px">정한 시간마다 폰에 알림이 와요</div>
+      ${list.map((a, i) => `<div class="alrow"><b>${hm(a)}</b>
+        <button class="tg${a.on ? ' on' : ''}" data-tg="${i}" aria-label="켜기"></button><button class="ib x" data-del="${i}">✕</button></div>`).join('')}
+      ${list.length < 4 ? `<label class="cta light addt">＋ 시간 추가<input type="time" id="nt"></label>` : ''}
+      ${A ? '' : '<div class="mute" style="text-align:center">알림은 앱에서만 와요</div>'}
+      <button class="cta" data-close>다 했어요</button>`);
+    sheetCard.querySelectorAll('[data-tg]').forEach(b => b.onclick = () => { list[+b.dataset.tg].on = !list[+b.dataset.tg].on; done(); });
+    sheetCard.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { list.splice(+b.dataset.del, 1); done(); });
+    const nt = $('#nt');
+    if (nt) nt.onchange = () => { if (!/^\d+:\d+/.test(nt.value)) return; const [h, m] = nt.value.split(':').map(Number); if (isFinite(h) && isFinite(m)) { list.push({ h, m, on: true }); list.sort((a, b) => a.h * 60 + a.m - b.h * 60 - b.m); done(); } };
+  };
+  const done = () => { save(); syncAlarms(); draw(); };
+  draw();
+  onSheetClose = () => home();
+}
+function syncAlarms() {
+  const out = [];
+  D.pets.forEach(p => ALARM_FEATS.forEach(f => ((p.alarms || {})[f] || []).filter(a => a.on).forEach(a => out.push({
+    feat: f, h: a.h, m: a.m, title: `${p.name} ${FEATS[f].short} 잴 시간이에요`,
+    body: f === 'breath' ? '푹 잘 때 1분만 세어주세요' : '재고 나서 앱에 적어주세요' }))));
+  try { A && A.setAlarms && A.setAlarms(JSON.stringify(out)); } catch (e) {}
+}
+window.__mncOpen = f => { if (FEATS[f]) { closeSheet(); closeDrawer(); setFeat(f); home(); } };
+
 // ================= 검사 결과 받기 (QR, 테스트) =================
 // QR 내용: https://lawbody1074.github.io/meongnyang-web/#r=<base64url(JSON)>
 // JSON: { v:1, d:'2026-12-05', h:'병원', n:'이름', s:'한 줄 요약', m:[[이름, 값, 단위, 정상최소, 정상최대, 칸(LA/LV/RA/RV)]] }
@@ -790,7 +964,9 @@ const Exam = (() => {
 
 // ================= 시작 =================
 history.replaceState({ s: 'home' }, '');
+try { const lf = A && A.takeLaunch ? A.takeLaunch() : ''; if (FEATS[lf]) D.prefs.feat = lf; } catch (e) {}
 home();
 Exam.fromUrl();
+syncAlarms();
 window.__mnc = { go, D, result, Exam, openDrawer, petPicker, petEdit, appSettings }; // 화면 확인용
 })();
