@@ -231,9 +231,6 @@ function applyKb() {
   if (typing) { sheet.style.top = top + 'px'; sheet.style.height = h + 'px'; sheet.style.bottom = 'auto'; }
   else { sheet.style.top = sheet.style.height = sheet.style.bottom = ''; }
   document.body.classList.toggle('ime', typing);
-  // 임시 확인용 숫자 (폰에서 맞는지 보고 나서 지움)
-  let dbg = $('#kbdbg'); if (!dbg) { dbg = document.createElement('div'); dbg.id = 'kbdbg'; document.body.appendChild(dbg); }
-  dbg.textContent = typing ? `k${kbNative} ih${innerHeight} f${fullH} v${vv ? Math.round(vv.height) + '/' + Math.round(vv.offsetTop) : '-'} s${screen.height}` : '';
   if (typing) setTimeout(() => document.activeElement?.scrollIntoView?.({ block: 'nearest' }), 60);
 }
 window.__mncIme = h => { kbNative = h; applyKb(); setTimeout(applyKb, 250); };
