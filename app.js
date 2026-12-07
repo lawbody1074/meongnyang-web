@@ -14,21 +14,41 @@ const app = $('#app');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // ================= 저장 =================
-const DEF = { pet: { name: '우리 아이', cat: false }, hospital: { name: '', ch: '' }, recs: [],
-  prefs: { dur: 30, vdur: 30, mode: 'tap', guide: false, vnote: false } };
+const DEF = { hospital: { name: '', ch: '' },
+  prefs: { dur: 30, vdur: 30, mode: 'tap', guide: false, vnote: false, theme: 'light', big: false } };
+const MAX_PETS = 3;
+const newPet = (n = '우리 아이') => ({ id: Date.now() + Math.random(), name: n, cat: false, photo: '', recs: [], exams: [] });
 function load() {
   let raw = null;
   try { raw = A ? A.load() : localStorage.getItem('mnc'); } catch (e) {}
   let d = {};
   try { d = raw ? JSON.parse(raw) : {}; } catch (e) {}
-  return { pet: { ...DEF.pet, ...d.pet }, hospital: { ...DEF.hospital, ...d.hospital },
-    recs: Array.isArray(d.recs) ? d.recs : [], exams: Array.isArray(d.exams) ? d.exams : [], prefs: { ...DEF.prefs, ...d.prefs } };
+  let pets = Array.isArray(d.pets) && d.pets.length ? d.pets : null;
+  if (!pets) {   // 예전 한 마리 저장 → 첫째로 옮기기
+    const p = newPet(d.pet?.name || '우리 아이'); p.cat = !!d.pet?.cat;
+    p.recs = Array.isArray(d.recs) ? d.recs : []; p.exams = Array.isArray(d.exams) ? d.exams : [];
+    pets = [p];
+  }
+  pets.forEach(p => { p.recs = p.recs || []; p.exams = p.exams || []; });
+  return { pets, ci: Math.min(d.ci || 0, pets.length - 1), hospital: { ...DEF.hospital, ...d.hospital }, prefs: { ...DEF.prefs, ...d.prefs } };
 }
 let D = load();
+// D.pet / D.recs / D.exams = 지금 고른 아이 (저장에는 안 들어감)
+Object.defineProperties(D, {
+  pet: { get: () => D.pets[D.ci] },
+  recs: { get: () => D.pets[D.ci].recs, set: v => { D.pets[D.ci].recs = v; } },
+  exams: { get: () => D.pets[D.ci].exams, set: v => { D.pets[D.ci].exams = v; } },
+});
 function save() {
-  const s = JSON.stringify(D);
+  const s = JSON.stringify({ pets: D.pets, ci: D.ci, hospital: D.hospital, prefs: D.prefs });
   try { A ? A.save(s) : localStorage.setItem('mnc', s); } catch (e) {}
 }
+function applyTheme() {
+  const t = D.prefs.theme, dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.body.classList.toggle('dark', dark);
+  document.body.classList.toggle('big', !!D.prefs.big);
+}
+applyTheme();
 
 // ================= 도구 =================
 const level = b => b <= 30 ? 0 : b <= 40 ? 1 : 2;
@@ -73,11 +93,13 @@ function go(name, opt) {
   if (history.state?.s !== name) history.pushState({ s: name }, '');
 }
 window.addEventListener('popstate', () => {
+  if (!drawer.hidden) { closeDrawer(); history.pushState({ s: cur }, ''); return; }
   if (!sheet.hidden) { closeSheet(); history.pushState({ s: cur }, ''); return; }
   if (cur !== 'home') { if (cleanup) { cleanup(); cleanup = null; } document.body.classList.remove('night'); home(); }
 });
 let cur = 'home';
 window.__mncBack = () => {
+  if (!drawer.hidden) { closeDrawer(); return true; }
   if (!sheet.hidden) { closeSheet(); return true; }
   if (cur !== 'home') { if (cleanup) { cleanup(); cleanup = null; } document.body.classList.remove('night'); home(); return true; }
   return false;
@@ -88,7 +110,9 @@ function home() {
   cur = 'home';
   const r = last(), a = avg7();
   app.innerHTML = `
-  <div class="bar"><h1>멍냥체크</h1><button class="ib" id="who" style="width:auto;padding:0 8px;font-size:14px">${esc(D.pet.name)} ✎</button></div>
+  <div class="bar"><button class="ib" id="menu" aria-label="메뉴">☰</button>
+    <span class="mode" title="수면 호흡수"><img src="ic-sleep.png" alt="수면 호흡수"></span><span style="flex:1"></span>
+    <button class="who" id="who">${avatar(D.pet, 34)}<b>${esc(D.pet.name)}</b><i>▾</i></button></div>
   <div class="body">
     ${tiles()}
     <div class="card" id="lastCard">
@@ -99,7 +123,7 @@ function home() {
         ${D.recs.length > 1 ? spark(D.recs.slice(-14)) : ''}`
       : `<div style="font-size:17px;font-weight:700">아직 기록이 없어요</div><div class="mute">호흡수를 눌러 재보세요</div>`}
     </div>
-    <button class="cta" id="go">🫁 호흡수 재기</button>
+    <button class="cta" id="go"><img class="ic-sl" src="ic-sleep.png" alt=""> 호흡수 재기</button>
     ${Exam.card()}
   </div>`;
   Exam.bind();
@@ -107,13 +131,14 @@ function home() {
   $('#tBreath') && ($('#tBreath').onclick = () => go('measure'));
   app.querySelectorAll('[data-soon]').forEach(b => b.onclick = () => toast('곧 추가될 기능이에요'));
   if (r) $('#lastCard').onclick = () => go('records');
-  $('#who').onclick = settings;
+  $('#who').onclick = petPicker;
+  $('#menu').onclick = openDrawer;
 }
 
 // 기능 목록: 준비 중인 기능은 SHOW_SOON=true일 때만 보임 (출시 버전은 숨김)
 const SHOW_SOON = false;
 const FEATURES = [
-  { id: 'tBreath', ic: '🫁', name: '호흡수', ready: true },
+  { id: 'tBreath', ic: '<img class="ic-sl" src="ic-sleep.png" alt="">', name: '호흡수', ready: true },
   { ic: '🩸', name: '혈당' }, { ic: '💊', name: '투약' }, { ic: '📒', name: '건강기록' }];
 function tiles() {
   const list = FEATURES.filter(f => f.ready || SHOW_SOON);
@@ -133,28 +158,111 @@ function spark(rs) {
     ${rs.map((r, i) => `<circle cx="${x(i)}" cy="${y(r.bpm)}" r="3.2" fill="${['#2E9E6B', '#D9822B', '#C9362B'][level(r.bpm)]}"/>`).join('')}</svg>`;
 }
 
-// ================= 설정 =================
-function settings() {
-  openSheet(`
-    <h2>우리 아이 정보</h2>
-    <input type="text" id="sName" value="${esc(D.pet.name)}" placeholder="이름">
-    <div class="radio"><button id="sDog" class="${D.pet.cat ? '' : 'on'}">🐶 강아지</button><button id="sCat" class="${D.pet.cat ? 'on' : ''}">🐱 고양이</button></div>
-    <div class="lbl" style="margin:6px 0 -4px">다니는 병원 (선택)</div>
+// ================= 아이 사진·고르기 =================
+function avatar(p, size) {
+  return p.photo ? `<img class="av" src="${p.photo}" style="width:${size}px;height:${size}px" alt="">`
+    : `<span class="av" style="width:${size}px;height:${size}px;font-size:${Math.round(size * .55)}px">${p.cat ? '🐱' : '🐶'}</span>`;
+}
+function petPicker() {
+  openSheet(`<h2>우리 아이</h2>
+    ${D.pets.map((p, i) => `<div class="petrow${i === D.ci ? ' on' : ''}" data-i="${i}">${avatar(p, 46)}<b>${esc(p.name)}</b>
+      ${i === D.ci ? '<span class="chk">✓</span>' : ''}<button class="ib edit" data-e="${i}" aria-label="고치기">✎</button></div>`).join('')}
+    ${D.pets.length < MAX_PETS ? `<button class="cta light" id="addPet">＋ 아이 추가 (최대 ${MAX_PETS}마리)</button>` : ''}`);
+  sheetCard.querySelectorAll('.petrow').forEach(r => r.onclick = e => {
+    const ed = e.target.closest('[data-e]');
+    if (ed) return petEdit(+ed.dataset.e);
+    D.ci = +r.dataset.i; save(); closeSheet(); home();
+  });
+  const a = $('#addPet'); if (a) a.onclick = () => petEdit(-1);
+}
+function petEdit(i) {
+  const p = i < 0 ? newPet('') : D.pets[i];
+  let photo = p.photo, cat = p.cat;
+  openSheet(`<h2>${i < 0 ? '아이 추가' : '아이 정보'}</h2>
+    <label class="photo" id="ph">${avatar({ photo, cat }, 96)}<span>사진 ${photo ? '바꾸기' : '넣기'}</span>
+      <input type="file" accept="image/*" id="phf" hidden></label>
+    <input type="text" id="sName" value="${esc(p.name)}" placeholder="이름">
+    <div class="radio"><button id="sDog" class="${cat ? '' : 'on'}">🐶 강아지</button><button id="sCat" class="${cat ? 'on' : ''}">🐱 고양이</button></div>
+    <button class="cta" id="sOk">저장</button>
+    ${i >= 0 && D.pets.length > 1 ? '<button class="linkbtn" id="sDel">이 아이 지우기</button>' : ''}`);
+  const redraw = () => { $('#ph').firstElementChild.outerHTML = avatar({ photo, cat }, 96); };
+  $('#phf').onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    const img = new Image();
+    img.onload = () => {   // 가운데를 정사각형으로 잘라 작게 저장
+      const c = document.createElement('canvas'), S = 192, m = Math.min(img.width, img.height);
+      c.width = c.height = S;
+      c.getContext('2d').drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, S, S);
+      photo = c.toDataURL('image/jpeg', .82); URL.revokeObjectURL(img.src); redraw();
+    };
+    img.src = URL.createObjectURL(f);
+  };
+  $('#sDog').onclick = () => { cat = false; $('#sDog').classList.add('on'); $('#sCat').classList.remove('on'); redraw(); };
+  $('#sCat').onclick = () => { cat = true; $('#sCat').classList.add('on'); $('#sDog').classList.remove('on'); redraw(); };
+  $('#sOk').onclick = () => {
+    p.name = $('#sName').value.trim() || '우리 아이'; p.cat = cat; p.photo = photo;
+    if (i < 0) { D.pets.push(p); D.ci = D.pets.length - 1; }
+    save(); closeSheet(); home();
+  };
+  const del = $('#sDel');
+  if (del) del.onclick = () => {
+    if (del.dataset.sure) { D.pets.splice(i, 1); D.ci = 0; save(); closeSheet(); home(); toast('지웠어요'); }
+    else { del.dataset.sure = 1; del.textContent = `${p.name}의 기록까지 모두 지워져요. 한 번 더 누르면 지워요`; }
+  };
+}
+
+// ================= 메뉴 (☰) =================
+const drawer = $('#drawer');
+function openDrawer() {
+  drawer.innerHTML = `<div class="dr-bg" data-dclose></div><nav class="dr">
+    <div class="dr-head">${avatar(D.pet, 44)}<b>${esc(D.pet.name)}</b></div>
+    <div class="dr-lbl">기능</div>
+    <button class="dr-it on" data-go="measure"><span><img class="ic-sl" src="ic-sleep.png" alt=""></span>수면 호흡수</button>
+    <button class="dr-it off" data-soon><span>🩸</span>혈당<em>준비 중</em></button>
+    <button class="dr-it off" data-soon><span>💊</span>복약 지도<em>준비 중</em></button>
+    <div class="dr-lbl">병원</div>
+    <button class="dr-it" id="dQr"><span>📷</span>QR로 검사 결과 받기</button>
+    <button class="dr-it" id="dHos"><span>🏥</span>다니는 병원${D.hospital.name ? `<em>${esc(D.hospital.name)}</em>` : ''}</button>
+    <div class="dr-lbl">앱</div>
+    <button class="dr-it" id="dSet"><span>⚙️</span>설정</button>
+    <div class="dr-foot">멍냥체크</div></nav>`;
+  drawer.hidden = false;
+  drawer.onclick = e => {
+    const t = e.target.closest('[data-dclose],.dr-it'); if (!t) return;
+    if (t.hasAttribute('data-soon')) return toast('곧 추가될 기능이에요');
+    closeDrawer();
+    if (t.dataset.go) go(t.dataset.go);
+    else if (t.id === 'dQr') Exam.scan();
+    else if (t.id === 'dHos') hospitalSet();
+    else if (t.id === 'dSet') appSettings();
+  };
+}
+function closeDrawer() { drawer.hidden = true; }
+
+function hospitalSet() {
+  openSheet(`<h2>다니는 병원</h2>
     <input type="text" id="sHn" value="${esc(D.hospital.name)}" placeholder="병원 이름">
     <input type="text" id="sHc" value="${D.hospital.ch ? 'pf.kakao.com/' + esc(D.hospital.ch) : ''}" placeholder="병원 카톡 채널 주소">
     <details><summary style="font-size:14px;font-weight:500;color:var(--mute)">채널 주소는 어디서?</summary>
       <p>병원 카카오톡 채널에서 '공유 → 링크 복사'를 누르면 나와요. 넣어두면 '병원에 보내기'가 그 병원 대화방으로 바로 열려요.</p></details>
     <button class="cta" id="sOk">저장</button>`);
-  let cat = D.pet.cat;
-  $('#sDog').onclick = () => { cat = false; $('#sDog').classList.add('on'); $('#sCat').classList.remove('on'); };
-  $('#sCat').onclick = () => { cat = true; $('#sCat').classList.add('on'); $('#sDog').classList.remove('on'); };
   $('#sOk').onclick = () => {
-    const n = $('#sName').value.trim(); if (n) D.pet.name = n;
-    D.pet.cat = cat;
     D.hospital.name = $('#sHn').value.trim();
     const m = $('#sHc').value.match(/_[A-Za-z0-9]+/); D.hospital.ch = m ? m[0] : '';
-    save(); closeSheet(); home();
+    save(); closeSheet(); toast('저장했어요');
   };
+}
+function appSettings() {
+  const seg = (k, opts) => `<div class="seg2">${opts.map(([v, l]) => `<button data-k="${k}" data-v="${v}" class="${String(D.prefs[k]) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  openSheet(`<h2>설정</h2>
+    <div class="lbl">화면</div>${seg('theme', [['light', '☀️ 밝게'], ['dark', '🌙 어둡게'], ['auto', '📱 폰 따라']])}
+    <div class="lbl">글자 크기</div>${seg('big', [[false, '보통'], [true, '크게']])}
+    <button class="cta light" data-close>닫기</button>`);
+  sheetCard.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
+    const k = b.dataset.k, v = b.dataset.v;
+    D.prefs[k] = k === 'big' ? v === 'true' : v; save(); applyTheme();
+    sheetCard.querySelectorAll(`[data-k="${k}"]`).forEach(x => x.classList.toggle('on', x === b));
+  });
 }
 
 // ================= 측정 =================
@@ -210,7 +318,7 @@ const PETS = [
 ];
 let PET = PETS[0];
 // 앱 켜자마자 세 강아지를 미리 받아 두기 (화면 열 때 바로 보이게)
-const PET_IMGS = PETS.map(p => { const i = new Image(); i.src = p.src; i.decode?.().catch(() => {}); return i; });
+const PET_IMGS = [...PETS, { src: 'ic-sleep.png' }].map(p => { const i = new Image(); i.src = p.src; i.decode?.().catch(() => {}); return i; });
 function petSVG(cat) {
   if (!cat) {
     PET = PETS[Math.floor(Math.random() * PETS.length)];
@@ -532,7 +640,7 @@ function records(opt) {
       ${all.length > 5 ? `<button class="link" id="more" style="width:100%">${more ? '접기 ▴' : '전체 보기 (' + all.length + ') ▾'}</button>` : ''}</div>
     <div class="mute" style="text-align:center">기록을 누르면 보내거나 지울 수 있어요</div>`
     : `<div class="card"><div style="font-size:17px;font-weight:700">아직 기록이 없어요</div></div>`}
-    <button class="cta" id="go">🫁 호흡수 재기</button>
+    <button class="cta" id="go"><img class="ic-sl" src="ic-sleep.png" alt=""> 호흡수 재기</button>
     <details class="card"><summary style="font-size:14px;font-weight:500;color:var(--mute)">기록용 앱이에요</summary>
       <p>진단이나 치료를 대신하지 않아요. 걱정되는 점은 담당 수의사와 상의하세요.</p></details>
   </div>`;
@@ -656,14 +764,12 @@ const Exam = (() => {
 
   function card() {
     const e = (D.exams || []).at(-1);
-    return `<div class="card" id="exCard">
-      <div class="lbl">검사 결과 ${e ? '<a id="exOpen">보기 ›</a>' : ''}</div>
-      ${e ? `<div style="font-size:16px;font-weight:700">${esc(e.d)} · ${esc(e.h || '')}</div>` : '<div class="mute">병원에서 받은 QR을 찍으면 여기에 들어와요</div>'}
-      <button class="cta light" id="exScan" style="margin-top:10px">📷 검사 결과 받기</button></div>`;
+    if (!e) return '';
+    return `<div class="card" id="exCard"><div class="lbl">검사 결과 <a>보기 ›</a></div>
+      <div style="font-size:16px;font-weight:700">${esc(e.d)} · ${esc(e.h || '')}</div></div>`;
   }
   function bind() {
-    $('#exScan').onclick = scan;
-    const o = $('#exOpen'); if (o) o.onclick = () => show(D.exams.at(-1), false);
+    const c = $('#exCard'); if (c) c.onclick = () => show(D.exams.at(-1), false);
   }
   return { decode, scan, show, card, bind, fromUrl };
 })();
@@ -672,5 +778,5 @@ const Exam = (() => {
 history.replaceState({ s: 'home' }, '');
 home();
 Exam.fromUrl();
-window.__mnc = { go, D, result, Exam }; // 화면 확인용
+window.__mnc = { go, D, result, Exam, openDrawer, petPicker, petEdit, appSettings }; // 화면 확인용
 })();
