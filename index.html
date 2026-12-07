@@ -16,8 +16,12 @@
 @keyframes tw{50%{opacity:.3}}
 .sp-glow{position:absolute;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(246,117,83,.35),transparent 65%);top:calc(50% - 190px)}
 .sp-ic{width:132px;height:132px;border-radius:30px;position:relative;box-shadow:0 0 0 4px rgba(255,241,228,.14),0 16px 44px rgba(0,0,0,.5)}
-#splash.go .sp-ic{animation:pop .45s ease-out}
-@keyframes pop{from{transform:scale(.9);opacity:.4}}
+/* 아이콘·빛은 화면이 실제로 보인 뒤 한 번만 나타남 (깜빡임 없게) */
+.sp-ic,.sp-glow{opacity:0}
+#splash.go .sp-ic{animation:pop .45s ease-out forwards}
+#splash.go .sp-glow{animation:fin .6s ease-out forwards}
+@keyframes fin{to{opacity:1}}
+@keyframes pop{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
 .sp-name{font-size:29px;font-weight:900;margin-top:18px;letter-spacing:-.5px;position:relative}
 .sp-tag{font-size:14px;margin-top:6px;opacity:.85;position:relative}
 .sp-dog{position:absolute;bottom:calc(40px + var(--bot,0px));width:180px;height:103px;background:url(pet-dog-breath.webp) 0 0/100% 600% no-repeat;animation:spb 2.2s steps(1) infinite}
