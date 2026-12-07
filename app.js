@@ -183,7 +183,7 @@ function petEdit(i) {
   const p = i < 0 ? newPet('') : D.pets[i];
   let photo = p.photo, cat = p.cat;
   openSheet(`<h2>${i < 0 ? '아이 추가' : '아이 정보'}</h2>
-    <label class="photo" id="ph">${avatar({ photo, cat }, 96)}<span>사진 ${photo ? '바꾸기' : '넣기'}</span>
+    <label class="photo" id="ph">${avatar({ photo, cat }, 96)}<span class="ph-t">사진 ${photo ? '바꾸기' : '넣기'}</span>
       <input type="file" accept="image/*" id="phf" hidden></label>
     <div class="radio"><button id="sDog" class="${cat ? '' : 'on'}">🐶 강아지</button><button id="sCat" class="${cat ? 'on' : ''}">🐱 고양이</button></div>
     <input type="text" id="sName" value="${esc(p.name === '우리 아이' ? '' : p.name)}" placeholder="이름을 적어주세요" enterkeyhint="done" autocomplete="off">
@@ -195,7 +195,7 @@ function petEdit(i) {
   nm.onfocus = () => sheetCard.classList.add('typing');
   nm.onblur = () => setTimeout(() => sheetCard.classList.remove('typing'), 60);
   nm.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); nm.blur(); } };
-  const redraw = () => { $('#ph').firstElementChild.outerHTML = avatar({ photo, cat }, 96); $('#ph span').textContent = photo ? '사진 바꾸기' : '사진 넣기'; };
+  const redraw = () => { $('#ph').firstElementChild.outerHTML = avatar({ photo, cat }, 96); $('#ph .ph-t').textContent = photo ? '사진 바꾸기' : '사진 넣기'; };
   $('#phf').onchange = e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     cropPhoto(f, url => { photo = url; redraw(); });
