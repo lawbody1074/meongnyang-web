@@ -26,18 +26,32 @@
 .sp-tag{font-size:14px;margin-top:6px;opacity:.85;position:relative}
 .sp-dog{position:absolute;bottom:calc(40px + var(--bot,0px));width:180px;height:103px;background:url(pet-dog-breath.webp) 0 0/100% 600% no-repeat;animation:spb 2.2s steps(1) infinite}
 @keyframes spb{0%{background-position-y:0}10%{background-position-y:20%}18%{background-position-y:40%}26%{background-position-y:60%}34%{background-position-y:80%}42%{background-position-y:100%}55%{background-position-y:80%}63%{background-position-y:60%}71%{background-position-y:40%}79%{background-position-y:20%}87%{background-position-y:0}}
+/* 낮 시작 화면 */
+.sp-sun,.sp-cl{display:none}
+#splash.day{background:linear-gradient(180deg,#BFE3F2 0%,#E6F3F4 45%,#FFF5EE 80%);color:#3B2A23}
+#splash.day .sp-moon,#splash.day .sp-st{display:none}
+#splash.day .sp-sun{display:block;position:absolute;top:10%;right:16%;width:46px;height:46px;border-radius:50%;background:#FFD27A;box-shadow:0 0 0 10px rgba(255,210,122,.3),0 0 0 22px rgba(255,210,122,.15)}
+#splash.day .sp-cl{display:block;position:absolute;height:22px;background:#fff;border-radius:30px}
+#splash.day .sp-cl::before,#splash.day .sp-cl::after{content:'';position:absolute;background:#fff;border-radius:50%}
+#splash.day .sp-cl::before{width:30px;height:30px;top:-14px;left:12px}
+#splash.day .sp-cl::after{width:22px;height:22px;top:-9px;left:34px}
+#splash.day .sp-glow{background:radial-gradient(circle,rgba(255,255,255,.7),transparent 65%)}
+#splash.day .sp-ic{box-shadow:0 16px 40px rgba(233,105,74,.3)}
+#splash.day .sp-tag{color:#8C7167;opacity:1}
+#splash.day .sp-dog{background-image:url(pet-dog-day.webp)}
 </style>
 </head>
 <body>
 <!-- 시작 화면 (밤 + 멍냥 아이콘 + 자는 강아지) -->
 <div id="splash">
-  <i class="sp-moon"></i><i class="sp-st" style="top:16%;left:18%"></i><i class="sp-st" style="top:24%;left:78%"></i><i class="sp-st" style="top:12%;left:46%"></i>
+  <i class="sp-moon"></i><i class="sp-sun"></i><i class="sp-cl" style="top:15%;left:12%;width:70px"></i><i class="sp-cl" style="top:24%;left:62%;width:56px;opacity:.85"></i><i class="sp-st" style="top:16%;left:18%"></i><i class="sp-st" style="top:24%;left:78%"></i><i class="sp-st" style="top:12%;left:46%"></i>
   <div class="sp-glow"></div>
   <img class="sp-ic" src="splash-icon.png" alt="">
   <div class="sp-name">멍냥체크</div>
   <div class="sp-tag">우리 아이 건강, 매일 체크</div>
   <div class="sp-dog"></div>
 </div>
+<script>/* 낮(6~18시)엔 낮 배경 */ (function(){var t=new Date().getHours();if(t>=6&&t<18)document.getElementById('splash').classList.add('day');})();</script>
 <div id="app"></div>
 <div id="sheet" class="sheet" hidden><div class="sheet-bg" data-close></div><div class="sheet-card" id="sheetCard"></div></div>
 <div id="drawer" hidden></div>
