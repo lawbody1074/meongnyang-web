@@ -228,3 +228,14 @@ body.ime .sheet-card{padding-bottom:12px;max-height:calc(100% - var(--top) - 8px
 .pick{display:flex;align-items:center;gap:14px;width:100%;padding:16px;border:1.5px solid var(--line);border-radius:18px;background:var(--card);text-align:left;color:var(--ink)}
 .pick:active{border-color:var(--navy)}.pick>span{font-size:28px}.pick b{display:flex;flex-direction:column;font-size:17px;gap:2px}.pick small{font-size:13px;color:var(--mute);font-weight:500}
 .pill2{height:34px;padding:0 12px;border-radius:17px;border:1.5px solid var(--line);color:var(--navy);font-weight:700;font-size:13.5px;white-space:nowrap;background:var(--card)}
+/* 메뉴: 기능 4개는 크게, 병원·앱 메뉴는 작게 */
+.dr-it.main{height:60px;font-size:18.5px;font-weight:800;gap:14px}
+.dr-it.main span{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--fc) 14%,transparent);font-size:21px}
+.dr-it.main span .ic-sl{width:40px;height:40px}
+.dr-it.main.on{background:color-mix(in srgb,var(--fc) 13%,transparent);color:var(--fc)}
+.dr-it.sub{height:42px;font-size:15px;font-weight:500;color:var(--mute);gap:10px}
+.dr-it.sub span{width:24px;font-size:16px;filter:saturate(.6);opacity:.85}
+.dr-it.sub em{font-size:12px}
+.dr-lbl{font-size:12px}
+.dr-lbl:not(:first-of-type){margin-top:10px;border-top:1px solid var(--line);padding-top:14px}
+.dr-head+.dr-lbl{border-top:0;margin-top:0;padding-top:6px}

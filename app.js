@@ -287,13 +287,13 @@ function openDrawer() {
   drawer.innerHTML = `<div class="dr-bg" data-dclose></div><nav class="dr">
     <div class="dr-head">${avatar(D.pet, 44)}<b>${esc(D.pet.name)}</b></div>
     <div class="dr-lbl">기능</div>
-    ${Object.keys(FEATS).map(k => `<button class="dr-it${(D.prefs.feat || 'breath') === k ? ' on' : ''}" data-feat="${k}"><span>${featIc(k)}</span>${FEATS[k].name}</button>`).join('')}
+    ${Object.keys(FEATS).map(k => `<button class="dr-it main${(D.prefs.feat || 'breath') === k ? ' on' : ''}" data-feat="${k}" style="--fc:${FEATS[k].color}"><span>${featIc(k)}</span>${FEATS[k].name}</button>`).join('')}
     <div class="dr-lbl">병원</div>
-    <button class="dr-it" id="dRec"><span>📤</span>기록 병원으로 보내기</button>
-    <button class="dr-it" id="dQr"><span>📷</span>QR로 검사 결과 받기</button>
-    <button class="dr-it" id="dHos"><span>🏥</span>다니는 병원${D.hospital.name ? `<em>${esc(D.hospital.name)}</em>` : ''}</button>
+    <button class="dr-it sub" id="dHos"><span>🏥</span>다니는 병원${D.hospital.name ? `<em>${esc(D.hospital.name)}</em>` : ''}</button>
+    <button class="dr-it sub" id="dQr"><span>📷</span>QR로 검사 결과 받기</button>
+    <button class="dr-it sub" id="dRec"><span>📤</span>기록 병원으로 보내기</button>
     <div class="dr-lbl">앱</div>
-    <button class="dr-it" id="dSet"><span>⚙️</span>설정</button>
+    <button class="dr-it sub" id="dSet"><span>⚙️</span>설정</button>
     <div class="dr-foot">멍냥체크${A && A.version ? ' · 앱 ' + esc(A.version()) : A ? ' · 앱 0.9 이하' : ''}</div></nav>`;
   drawer.hidden = false;
   drawer.onclick = e => {
