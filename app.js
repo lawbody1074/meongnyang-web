@@ -1336,7 +1336,7 @@ function addLog(f, past, after, edit) {
   const tags = f === 'glu' ? ['밥 먹기 전', '밥 먹은 뒤', '인슐린 전'] : [];
   openSheet(`<h2>${er ? '✏️ ' + F.short + ' 고치기' : featIc(f) + ' ' + (past ? '지난 ' + F.short + ' 넣기' : F.name + ' 적기')}</h2>
     ${past ? dtField('lt', f === 'wt' ? '언제 쟀나요?' : '언제 기록인가요?', er ? er.t : Date.now(), f === 'wt') : ''}
-    ${f === 'wt' ? `<div class="seg2" id="wm"><button data-m="0">⚖️ 혼자 재기</button><button data-m="1">🤗 안고 재기</button></div>
+    ${f === 'wt' ? `<div class="seg2" id="wm"${past ? ' hidden' : ''}><button data-m="0">⚖️ 혼자 재기</button><button data-m="1">🤗 안고 재기</button></div>
       <div id="hold" hidden>
         <div class="hrow"><span>함께 잰 무게</span><input id="wa" type="text" inputmode="decimal" placeholder="예: 65.4" autocomplete="off"><em>kg</em></div>
         <div class="hrow" id="gb"><span>보호자 무게</span><input id="wb" type="text" inputmode="decimal" placeholder="예: 60" autocomplete="off"><em>kg</em></div>
@@ -1380,7 +1380,7 @@ function addLog(f, past, after, edit) {
     });
     wa.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); wb.focus(); } };
     wb.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#lok').click(); } };
-    er ? mode(0, true) : mode(D.prefs.wtHold ? 1 : 0);
+    past ? mode(0, true) : mode(D.prefs.wtHold ? 1 : 0);
   } else if (!past) setTimeout(() => inp.focus(), 250);
   $('#lok').onpointerdown = e => e.preventDefault();   // 키보드 떠 있어도 한 번에 눌리게
   $('#lok').onclick = () => {
