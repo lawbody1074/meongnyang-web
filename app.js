@@ -475,7 +475,7 @@ async function packRecords() {
     b: p.recs.filter(r => ago(r.t) < cut).slice(-40).map(r => [ago(r.t), r.bpm, r.st === 'awake' ? 1 : 0]),
     tp: L('temp').slice(-15).map(r => [ago(r.t), Math.round(r.v * 10)]),
     w: L('wt').slice(-15).map(r => [ago(r.t), Math.round(r.v * 100)]),
-    g: L('glu').slice(-40).map(r => [ago(r.t), Math.round(r.v), tagI[r.tag] || 0]),
+    g: L('glu').slice(-40).map(r => [ago(r.t), Math.round(r.v), { pre: 1, post: 2 }[gluSide(r)] || 0]),
     i: L('ins').slice(-30).map(r => [ago(r.t), Math.round((r.v || 0) * 100)]),
     m: L('meal').slice(-30).map(r => ago(r.t)) };
   let txt = JSON.stringify(x), mark = 'j';
@@ -504,7 +504,7 @@ function recordText() {
   const body = part('수면 호흡수', '회/분', p.recs, r => r.bpm, r => r.st === 'awake' ? '깨어 있음' : '')
     + part('체온', '°C', p.logs?.temp || [], r => r.v, () => '')
     + part('몸무게', 'kg', p.logs?.wt || [], r => r.v, r => r.src === 'hosp' ? '(병원에서 측정)' : '')
-    + part('혈당', 'mg/dL', p.logs?.glu || [], r => r.v, r => r.tag || '')
+    + part('혈당', 'mg/dL', p.logs?.glu || [], r => r.v, r => gluNote(r))
     + ins() + meal();
   return `[멍냥체크] ${p.name} (${p.cat ? '고양이' : '강아지'}) 최근 30일 기록\n` + (body || '\n최근 30일 기록이 없어요\n');
 }
@@ -957,13 +957,14 @@ function records(opt) {
 }
 function chart(rs) {
   if (!rs.length) return '';
-  const W = 320, H = 170, L = 26, R = W - 8, T = 10, B = H - 22, max = Math.max(60, ...rs.map(r => r.bpm + 5));
+  const W = 320, H = 230, L = 30, R = W - 8, T = 10, B = H - 22, max = Math.max(60, ...rs.map(r => r.bpm + 5));
   const y = v => B - (B - T) * v / max, x = i => rs.length < 2 ? (L + R) / 2 : L + 6 + (R - L - 12) * i / (rs.length - 1);
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%">
     <rect x="${L}" y="${y(30)}" width="${R - L}" height="${B - y(30)}" fill="#2E9E6B" opacity=".08"/>
     <line x1="${L}" x2="${R}" y1="${y(30)}" y2="${y(30)}" stroke="#2E9E6B" stroke-dasharray="5 4"/>
     <line x1="${L}" x2="${R}" y1="${y(40)}" y2="${y(40)}" stroke="#C9362B" stroke-dasharray="5 4"/>
-    <text x="2" y="${y(30) + 4}" font-size="11" fill="#8C7167">30</text><text x="2" y="${y(40) + 4}" font-size="11" fill="#8C7167">40</text>
+    ${[0, 20, 30, 40, 60].filter(v => v <= max).map(v => `<text x="${L - 5}" y="${y(v) + 4}" font-size="10" fill="var(--mute)" text-anchor="end">${v}</text><line x1="${L - 3}" x2="${L}" y1="${y(v)}" y2="${y(v)}" stroke="var(--mute)"/>`).join('')}
+    <line x1="${L}" x2="${R}" y1="${B}" y2="${B}" stroke="var(--mute)" stroke-width="1.2"/><line x1="${L}" x2="${L}" y1="${T}" y2="${B}" stroke="var(--mute)" stroke-width="1.2"/>
     <polyline points="${rs.map((r, i) => x(i) + ',' + y(r.bpm)).join(' ')}" fill="none" stroke="#E9694A" stroke-width="2.4"/>
     ${rs.map((r, i) => `<circle cx="${x(i)}" cy="${y(r.bpm)}" r="4.5" fill="${['#2E9E6B', '#D9822B', '#C9362B'][level(r.bpm)]}"/>`).join('')}
     <text x="${x(0)}" y="${H - 5}" font-size="11" fill="#8C7167" text-anchor="middle">${when(rs[0].t).split(' ')[0]}</text>
@@ -1002,11 +1003,14 @@ const fmt = (f, v) => { const s = Number(v).toFixed(FEATS[f].dec); return s.incl
 function miniChart(f, rs, H = 46, big) {
   if (rs.length < 2 && !big) return '';
   const W = 320, vs = rs.map(r => r.v), lo = Math.min(...vs), hi = Math.max(...vs), pad = (hi - lo) * .2 || (f === 'wt' ? .5 : f === 'temp' ? .5 : 20);
-  const a = lo - pad, b = hi + pad, L = big ? 34 : 6, B = H - (big ? 20 : 4), T = 6;
+  const a = lo - pad, b = hi + pad, L = big ? 42 : 6, B = H - (big ? 22 : 4), T = 6;
   const x = i => rs.length < 2 ? W / 2 : L + (W - L - 8) * i / (rs.length - 1), y = v => B - (B - T) * (v - a) / (b - a);
   const col = r => { const j = judge(f, r.v); return j ? COL[j[0]] : FEATS[f].color; };
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:${H}px;margin-top:8px">
-    ${big ? `<text x="2" y="${y(hi) + 4}" font-size="11" fill="var(--mute)">${fmt(f, hi)}</text><text x="2" y="${y(lo) + 4}" font-size="11" fill="var(--mute)">${fmt(f, lo)}</text>` : ''}
+    ${big ? `<text x="${L - 5}" y="${y(hi) + 4}" font-size="10" fill="var(--mute)" text-anchor="end">${fmt(f, hi)}</text><text x="${L - 5}" y="${y(lo) + 4}" font-size="10" fill="var(--mute)" text-anchor="end">${fmt(f, lo)}</text>
+      <line x1="${L - 3}" x2="${L}" y1="${y(hi)}" y2="${y(hi)}" stroke="var(--mute)"/><line x1="${L - 3}" x2="${L}" y1="${y(lo)}" y2="${y(lo)}" stroke="var(--mute)"/>
+      <line x1="${L - 4}" x2="${W - 4}" y1="${B + 6}" y2="${B + 6}" stroke="var(--mute)" stroke-width="1.2"/><line x1="${L - 4}" x2="${L - 4}" y1="${T - 4}" y2="${B + 6}" stroke="var(--mute)" stroke-width="1.2"/>
+      ${rs.length ? `<text x="${x(0)}" y="${H - 2}" font-size="10" fill="var(--mute)" text-anchor="start">${shortWhen(rs[0].t).split(' ')[0]}</text><text x="${x(rs.length - 1)}" y="${H - 2}" font-size="10" fill="var(--mute)" text-anchor="end">${shortWhen(rs.at(-1).t).split(' ')[0]}</text>` : ''}` : ''}
     <polyline points="${rs.map((r, i) => x(i).toFixed(1) + ',' + y(r.v).toFixed(1)).join(' ')}" fill="none" stroke="${FEATS[f].color}" stroke-width="2.2" stroke-linejoin="round"/>
     ${rs.map((r, i) => { const on = !big && CAL.sel && dkey(r.t) === CAL.sel, cx = x(i).toFixed(1), cy = y(r.v).toFixed(1);
       const rr = big ? 4.5 : on ? 5 : 3.2, op = on ? 'stroke="#fff" stroke-width="1.5"' : !big && CAL.sel ? 'opacity=".45"' : '';
@@ -1023,7 +1027,7 @@ function logHome(f) {
       <div class="lbl">최근 ${F.name} ${r ? '<a>기록 ›</a>' : ''}</div>
       ${r ? (f === 'glu' ? `<div class="toprow"><div class="info"><div class="big"><span class="n" style="color:${j ? COL[j[0]] : 'var(--ink)'}">${fmt(f, r.v)}</span><span class="u">${F.unit}</span></div>
           ${j ? `<span class="chip" style="color:${COL[j[0]]};background:${BG[j[0]]}">${j[1]}</span>` : ''}
-          <div class="mute" style="margin-top:6px">${when(r.t)}${r.tag ? '<br>' + esc(r.tag) : ''}</div></div>
+          <div class="mute" style="margin-top:6px">${when(r.t)}${gluNote(r) ? '<br>' + esc(gluNote(r)) : ''}</div></div>
           ${miniCal(rs.map(x => x.t), F.color)}</div>
         ${j && j[2] ? `<div class="advice" style="color:${COL[j[0]]}">${j[2]}</div>` : ''}
         ${selLine(rs, x => fmt(f, x.v), ' ' + F.unit)}
@@ -1223,7 +1227,7 @@ function syrFill(u) {
 function bindZoom(redraw) {
   const w = $('#gw'); if (!w) return;
   const P = new Map(); let g0 = null, moved = false;
-  const L = 30, Rr = 312, MIN = 36e5, MAX = 31 * 864e5;
+  const L = 34, Rr = 312, MIN = 36e5, MAX = 31 * 864e5;
   const LV = [1, 2, 3, 4, 5, 6, 8, 10, 12, 18, 24, 30, 36, 48, 72, 96, 120, 168, 240, 336, 504, 720].map(h => h * 36e5);
   const snap = ms => LV.reduce((a, b) => Math.abs(Math.log(b / ms)) < Math.abs(Math.log(a / ms)) ? b : a);
   const frac = cx => { const r = w.getBoundingClientRect(); return ((cx - r.left) / r.width * 320 - L) / (Rr - L); };
@@ -1257,6 +1261,17 @@ const GV = { end: 0, span: 0 };   // span: 두 손가락으로 확대했을 때 
 const GSPAN = [[1, '하루'], [2, '이틀'], [7, '일주일'], [30, '한달']];
 const gluRef = () => D.pet.cat ? [71, 159] : [74, 143];   // 정상 범위 (mg/dL)
 const preTag = t => t === '밥 먹기 전' || t === '인슐린 전', postTag = t => t === '밥 먹은 뒤';
+// 밥 시간 기준 자동 표시: 가장 가까운 밥(6시간 이내)으로 '밥 먹기 32분 전' / '밥 먹고 42분 후'
+const durTxt = m => m < 60 ? `${m}분` : `${Math.floor(m / 60)}시간${m % 60 ? ' ' + (m % 60) + '분' : ''}`;
+function mealRel(t) {
+  let best = null;
+  logs('meal').forEach(m => { const d = t - m.t; if (Math.abs(d) <= 6 * 36e5 && (!best || Math.abs(d) < Math.abs(best))) best = d; });
+  if (best === null) return null;
+  const mn = Math.round(Math.abs(best) / 6e4);
+  return best < 0 ? { pre: true, txt: `밥 먹기 ${durTxt(mn)} 전` } : { pre: false, txt: mn === 0 ? '밥 먹을 때' : `밥 먹고 ${durTxt(mn)} 후` };
+}
+const gluSide = r => { const m = mealRel(r.t); return m ? (m.pre ? 'pre' : 'post') : preTag(r.tag) ? 'pre' : postTag(r.tag) ? 'post' : ''; };
+const gluNote = r => { const m = mealRel(r.t); return m ? m.txt : r.tag || ''; };
 function gluWindow(big) {
   const S = D.prefs.gspan || 1, day = 864e5, rs = logs('glu');
   if (!big && CAL.sel) {   // 달력에서 고른 날
@@ -1270,13 +1285,15 @@ function gluWindow(big) {
 }
 function gluChart(from, to, big) {
   const inW = r => r.t >= from && r.t <= to, rs = logs('glu').filter(inW), meals = logs('meal').filter(inW), inss = logs('ins').filter(inW);
-  const [lo, hi] = gluRef(), W = 320, H = big ? 190 : 96, L = big ? 30 : 6, Rr = W - 8, T = 14, B = H - (big ? 22 : 6);
-  const vs = rs.map(r => r.v), a = Math.min(40, ...vs.map(v => v - 15)), b = Math.max(300, ...vs.map(v => v + 25));
+  const [lo, hi] = gluRef(), W = 320, H = big ? 250 : 150, L = big ? 34 : 28, Rr = W - 8, T = 16, B = H - (big ? 22 : 18);
+  const vs = rs.map(r => r.v), ystep = Math.max(300, ...vs) > 400 ? 100 : 50;
+  const a = 0, b = Math.ceil(Math.max(300, ...vs.map(v => v + 20)) / ystep) * ystep;
   const x = t => L + (Rr - L) * (t - from) / (to - from), y = v => B - (B - T) * (v - a) / (b - a);
   const col = r => COL[judge('glu', r.v)[0]], S = (to - from) / 864e5;
   // 시간 눈금
-  let ticks = '';
-  if (big) {
+  let ticks = '', fs = big ? 10 : 9;
+  for (let v = 0; v <= b; v += ystep) ticks += `<line x1="${L}" x2="${Rr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width=".6" opacity="${v ? .6 : 0}"/><line x1="${L - 3}" x2="${L}" y1="${y(v)}" y2="${y(v)}" stroke="var(--mute)"/><text x="${L - 5}" y="${y(v) + 3.5}" font-size="${fs}" fill="var(--mute)" text-anchor="end">${v}</text>`;
+  {
     const hrs = (to - from) / 36e5;
     const stepM = hrs <= 1.5 ? 15 : hrs <= 3 ? 30 : hrs <= 6 ? 60 : hrs <= 12 ? 120 : hrs <= 26 ? 360 : hrs <= 50 ? 720 : 1440;
     const skip = d => hrs > 24 * 8 && d.getDate() % 5;
@@ -1285,7 +1302,7 @@ function gluChart(from, to, big) {
       const d = new Date(t), h = d.getHours(), mi = d.getMinutes(), tm = h * 60 + mi;
       if (t < from || tm % stepM || (stepM >= 1440 && skip(d))) continue;
       const lb = tm === 0 ? `${d.getMonth() + 1}/${d.getDate()}` : mi ? `${h}:${pad2(mi)}` : `${h}시`;
-      ticks += `<line x1="${x(t)}" x2="${x(t)}" y1="${B}" y2="${B + 3}" stroke="var(--line)"/><text x="${x(t)}" y="${H - 6}" font-size="10" fill="var(--mute)" text-anchor="middle" font-weight="${tm ? 400 : 700}">${lb}</text>`;
+      ticks += `<line x1="${x(t)}" x2="${x(t)}" y1="${B}" y2="${B + 3}" stroke="var(--mute)"/><text x="${x(t)}" y="${H - 6}" font-size="${fs}" fill="var(--mute)" text-anchor="middle" font-weight="${tm ? 400 : 700}">${lb}</text>`;
     }
   }
   const pts = rs.map(r => `${x(r.t).toFixed(1)},${y(r.v).toFixed(1)}`).join(' ');
@@ -1293,9 +1310,9 @@ function gluChart(from, to, big) {
     <rect x="${L}" y="${y(hi)}" width="${Rr - L}" height="${y(lo) - y(hi)}" fill="#2E9E6B" opacity=".1"/>
     <line x1="${L}" x2="${Rr}" y1="${y(hi)}" y2="${y(hi)}" stroke="#2E9E6B" stroke-dasharray="4 4" opacity=".7"/>
     <line x1="${L}" x2="${Rr}" y1="${y(lo)}" y2="${y(lo)}" stroke="#2E9E6B" stroke-dasharray="4 4" opacity=".7"/>
-    ${big ? `<text x="${L - 4}" y="${y(hi) + 4}" font-size="10" fill="#2E9E6B" text-anchor="end">${hi}</text><text x="${L - 4}" y="${y(lo) + 4}" font-size="10" fill="#2E9E6B" text-anchor="end">${lo}</text>
-      <line x1="${L}" x2="${Rr}" y1="${B}" y2="${B}" stroke="var(--line)"/>` : ''}
+    ${big ? `<text x="${Rr - 2}" y="${y(hi) - 3}" font-size="9" fill="#2E9E6B" text-anchor="end">${hi}</text><text x="${Rr - 2}" y="${y(lo) + 10}" font-size="9" fill="#2E9E6B" text-anchor="end">${lo}</text>` : ''}
     ${ticks}
+    <line x1="${L}" x2="${Rr}" y1="${B}" y2="${B}" stroke="var(--mute)" stroke-width="1.2"/><line x1="${L}" x2="${L}" y1="${T - 6}" y2="${B}" stroke="var(--mute)" stroke-width="1.2"/>
     ${(S > 7 ? [] : meals).map(m => `<line x1="${x(m.t)}" x2="${x(m.t)}" y1="${T}" y2="${B}" stroke="#B08D6E" stroke-width="1.5" stroke-dasharray="2 3"/><text x="${x(m.t)}" y="${T - 2}" font-size="${big ? 12 : 10}" text-anchor="middle">🍚</text>`).join('')}
     ${(S > 7 ? [] : inss).map(m => { const ix = x(m.t), near = meals.some(q => Math.abs(x(q.t) - ix) < 16), iy = near ? T + 14 : T + 1, r = big ? 8.5 : 7.5;
       return `<line x1="${ix}" x2="${ix}" y1="${iy}" y2="${B}" stroke="#7B66D9" stroke-width="2" opacity=".75"/>
@@ -1303,8 +1320,9 @@ function gluChart(from, to, big) {
         ${big && m.v ? `<text x="${ix > Rr - 30 ? ix - r - 2 : ix + r + 2}" y="${iy + 1}" font-size="10" font-weight="800" fill="#7B66D9" text-anchor="${ix > Rr - 30 ? 'end' : 'start'}">${fmtU(m.v)}U</text>` : ''}`; }).join('')}
     ${rs.length > 1 ? `<polyline points="${pts}" fill="none" stroke="${FEATS.glu.color}" stroke-width="2" stroke-linejoin="round" opacity=".85"/>` : ''}
     ${rs.map(r => { const cx = x(r.t).toFixed(1), cy = y(r.v).toFixed(1), c = col(r), R = (big ? 5.5 : 4.5) - (S > 7 ? 1.5 : 0);
-      return preTag(r.tag) ? `<circle cx="${cx}" cy="${cy}" r="${R}" fill="var(--card)" stroke="${c}" stroke-width="2.4"/>`
-        : postTag(r.tag) ? `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${c}"/>`
+      const sd = gluSide(r);
+      return sd === 'pre' ? `<circle cx="${cx}" cy="${cy}" r="${R}" fill="var(--card)" stroke="${c}" stroke-width="2.4"/>`
+        : sd === 'post' ? `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${c}"/>`
         : `<circle cx="${cx}" cy="${cy}" r="${R - 1.5}" fill="${c}" opacity=".55"/>`; }).join('')}
     ${rs.length ? '' : `<text x="${(L + Rr) / 2}" y="${(T + B) / 2 + 4}" font-size="12" fill="var(--mute)" text-anchor="middle">이 기간엔 혈당 기록이 없어요</text>`}
   </svg>`;
@@ -1334,7 +1352,7 @@ function addLog(f, past, after, edit) {
   const F = FEATS[f], loc = isoLoc(Date.now());
   const er = edit == null ? null : f === 'breath' ? D.recs[edit] : logs(f)[edit];
   if (er) past = true;
-  const tags = f === 'glu' ? ['밥 먹기 전', '밥 먹은 뒤', '인슐린 전'] : [];
+  const tags = [];
   openSheet(`<h2>${er ? '✏️ ' + F.short + ' 고치기' : featIc(f) + ' ' + (past ? '지난 ' + F.short + ' 넣기' : F.name + ' 적기')}</h2>
     ${past ? dtField('lt', f === 'wt' ? '언제 쟀나요?' : '언제 기록인가요?', er ? er.t : Date.now(), f === 'wt') : ''}
     ${f === 'wt' ? `<div class="seg2" id="wm"${past ? ' hidden' : ''}><button data-m="0">⚖️ 혼자 재기</button><button data-m="1">🤗 안고 재기</button></div>
@@ -1389,7 +1407,7 @@ function addLog(f, past, after, edit) {
     const hold = f === 'wt' && !$('#hold').hidden;
     if (!isFinite(v) || v <= 0) { toast(hold ? '두 무게를 적어주세요' : '숫자를 적어주세요'); return (hold ? $('#wa') : inp).focus(); }
     const t = Math.min(Date.now(), (past && new Date($('#lt').value).getTime()) || Date.now());
-    if (er) { if (f === 'breath') er.bpm = Math.round(v); else { er.v = v; er.tag = tag; } er.t = t; (f === 'breath' ? D.recs : logs(f)).sort((a, b) => a.t - b.t); }
+    if (er) { if (f === 'breath') er.bpm = Math.round(v); else { er.v = v; if (f !== 'glu') er.tag = tag; } er.t = t; (f === 'breath' ? D.recs : logs(f)).sort((a, b) => a.t - b.t); }
     else if (f === 'breath') { D.recs.push({ t, bpm: Math.round(v), s: 60, st: 'sleep', m: 'manual' }); D.recs.sort((a, b) => a.t - b.t); }
     else { logs(f).push({ t, v, tag }); logs(f).sort((a, b) => a.t - b.t); }
     save(); closeSheet(); vibrate(30);
@@ -1407,12 +1425,12 @@ function logRecords(f) {
     if (k === 'meal') return `<div class="rec" data-k="meal" data-i="${i}"><i style="background:#B08D6E"></i><span>${when(r.t)} <small class="mute">🍚 밥</small></span><b style="color:#B08D6E">🍚</b></div>`;
     const j = judge(f, r.v);
     return `<div class="rec" data-i="${i}"><i style="background:${r.src === 'hosp' ? '#2F6FB0' : j ? COL[j[0]] : F.color}"></i>
-      <span>${whenF(f, r.t)}${r.src === 'hosp' ? ' <small class="hosp">🏥 병원에서 측정</small>' : ''}${r.tag ? ` <small class="mute">${esc(r.tag)}</small>` : glu ? ' <small class="need">밥 전·후?</small>' : ''}</span><b style="color:${j ? COL[j[0]] : 'var(--ink)'}">${fmt(f, r.v)}</b></div>`;
+      <span>${whenF(f, r.t)}${r.src === 'hosp' ? ' <small class="hosp">🏥 병원에서 측정</small>' : ''}${(glu ? gluNote(r) : r.tag) ? ` <small class="mute">${esc(glu ? gluNote(r) : r.tag)}</small>` : ''}</span><b style="color:${j ? COL[j[0]] : 'var(--ink)'}">${fmt(f, r.v)}</b></div>`;
   };
   app.innerHTML = `
   <div class="bar"><button class="ib" id="back">‹</button><h1>${F.name} 기록</h1></div>
   <div class="body">
-    ${glu ? `<div class="card">${gluBlock(true)}</div>` : rs.length ? `<div class="card">${miniChart(f, rs.slice(-30), 170, true)}</div>` : ''}
+    ${glu ? `<div class="card">${gluBlock(true)}</div>` : rs.length ? `<div class="card">${miniChart(f, rs.slice(-30), 230, true)}</div>` : ''}
     ${all.length ? `<div class="card">${all.slice(0, 150).map(row).join('')}</div>
     <div class="mute" style="text-align:center">기록을 누르면 고치거나 지울 수 있어요</div>`
     : `<div class="card"><div style="font-size:17px;font-weight:700">아직 기록이 없어요</div></div>`}
@@ -1428,10 +1446,9 @@ function logRecords(f) {
     const i = +el.dataset.i, k = el.dataset.k, list = k === 'ins' ? ins : k === 'meal' ? meal : rs, r = list[i];
     const big = k === 'ins' ? `<div class="n" style="font-size:52px">💉</div><div class="s">인슐린 주사${r.v ? ' · ' + fmtU(r.v) + 'U' : ''}</div>`
       : k === 'meal' ? `<div class="n" style="font-size:52px">🍚</div><div class="s">밥 먹은 시간</div>`
-      : `<div class="n" style="font-size:52px">${fmt(f, r.v)}</div><div class="s">${F.unit}${r.tag ? ' · ' + esc(r.tag) : ''}</div>${r.src === 'hosp' ? `<div class="hosp-l">🏥 ${esc(r.h || '병원')}에서 측정</div>` : ''}`;
+      : `<div class="n" style="font-size:52px">${fmt(f, r.v)}</div><div class="s">${F.unit}${(glu ? gluNote(r) : r.tag) ? ' · ' + esc(glu ? gluNote(r) : r.tag) : ''}</div>${r.src === 'hosp' ? `<div class="hosp-l">🏥 ${esc(r.h || '병원')}에서 측정</div>` : ''}`;
     openSheet(`<div class="shd"><h2>${k ? when(r.t, true) : whenF(f, r.t, true)}</h2><button class="pen" id="re" aria-label="고치기">✏️</button></div>
       <div class="res">${big}</div>
-      ${glu && !k && !r.tag ? `<div class="need-box">밥 먹기 전인지 뒤인지 아직 몰라요.<br>✏️ 를 눌러 정해주세요</div>` : ''}
       <button class="cta light" id="rd">지우기</button>`);
     $('#re').onclick = () => k === 'ins' ? insLog(again, i) : k === 'meal' ? mealLog(again, i) : addLog(f, true, again, i);
     $('#rd').onclick = () => { list.splice(i, 1); save(); closeSheet(); again(); };
