@@ -1136,11 +1136,23 @@ const Exam = (() => {
           <b>앱에서 QR을 찍어요</b><small>메뉴 → QR로 심장검사 결과 받기</small></div>
         <div class="qarrow">›</div>
         <div class="qstep"><i>3</i><svg viewBox="0 0 120 110"><rect x="0" y="0" width="120" height="110" rx="12" fill="#F3E6DC"/>
-          <rect x="18" y="14" width="84" height="82" rx="10" fill="#fff" stroke="#3B2A23" stroke-width="2.5"/>
-          <rect x="28" y="22" width="40" height="5" rx="2.5" fill="#C9B4A8"/>
-          <g transform="translate(34 34)"><rect x="0" y="0" width="24" height="20" rx="6" fill="#FFF1E4" stroke="#3B2A23" stroke-width="2"/><rect x="28" y="0" width="24" height="20" rx="6" fill="#F9C9B8" stroke="#E9694A" stroke-width="2"/>
-          <rect x="0" y="24" width="24" height="20" rx="6" fill="#FFF1E4" stroke="#3B2A23" stroke-width="2"/><rect x="28" y="24" width="24" height="20" rx="6" fill="#FFF1E4" stroke="#3B2A23" stroke-width="2"/></g>
-          <circle cx="96" cy="18" r="10" fill="#3F9A78"/><path d="M91 18 l4 4 l7 -8" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>
+          <rect x="8" y="12" width="104" height="88" rx="8" fill="#fff" stroke="#3B2A23" stroke-width="2"/>
+          <path d="M20 94 L24 34 Q26 28 32 28 L58 28 Q64 28 66 34 L70 94 Z" fill="#EEF2F7" stroke="#B5C0CF" stroke-width="1.2"/>
+          <path d="M26 46 h38 M25 58 h40 M24 70 h42 M23 82 h44" stroke="#D3DAE5" stroke-width="1.3" fill="none"/>
+          <path d="M41 52 v-12 q0 -8 6 -8 q6 0 6 8 v8" fill="#fff" stroke="#3B4A5E" stroke-width="2.6"/>
+          <ellipse cx="57" cy="46" rx="5" ry="9" fill="#FBE3D8" stroke="#E8733B" stroke-width="2.2"/>
+          <path d="M44 49 q-18 1 -19 21 q0 18 19 20 q19 1 23 -13 q4 -14 -3 -23 q-7 -7 -20 -5 z" fill="#FBE3D8"/>
+          <path d="M44 49 q-18 1 -19 21 q0 18 19 20 l5 -41 z" fill="#FAF0D9"/>
+          <path d="M44 49 q-18 1 -19 21 q0 18 19 20 q19 1 23 -13 q4 -14 -3 -23 q-7 -7 -20 -5 z" fill="none" stroke="#3B4A5E" stroke-width="2.2"/>
+          <path d="M46 52 q-14 2 -15 18 q0 14 14 16 q16 1 19 -11 q3 -12 -3 -19" fill="none" stroke="#7A879A" stroke-width="1" stroke-dasharray="2 2"/>
+          <path d="M44 49 l5 41" stroke="#3B4A5E" stroke-width="1.7"/>
+          <path d="M55 64 l6 6" stroke="#D2352B" stroke-width="3.4" stroke-linecap="round"/><path d="M62 57 l-1 7" stroke="#D2352B" stroke-width="3" stroke-linecap="round"/><path d="M34 74 l5 4" stroke="#E8733B" stroke-width="2.6" stroke-linecap="round"/>
+          <g font-size="0"><circle cx="78" cy="34" r="2.6" fill="#D2352B"/><rect x="83" y="32" width="16" height="4" rx="2" fill="#C9B4A8"/><rect x="101" y="32" width="6" height="4" rx="2" fill="#D2352B"/>
+          <circle cx="78" cy="46" r="2.6" fill="#E8733B"/><rect x="83" y="44" width="14" height="4" rx="2" fill="#C9B4A8"/><rect x="100" y="44" width="7" height="4" rx="2" fill="#E8733B"/>
+          <circle cx="78" cy="58" r="2.6" fill="#E8733B"/><rect x="83" y="56" width="12" height="4" rx="2" fill="#C9B4A8"/><rect x="99" y="56" width="8" height="4" rx="2" fill="#E8733B"/>
+          <circle cx="78" cy="70" r="2.6" fill="#E3A12F"/><rect x="83" y="68" width="15" height="4" rx="2" fill="#C9B4A8"/><rect x="101" y="68" width="6" height="4" rx="2" fill="#E3A12F"/>
+          <rect x="75" y="78" width="32" height="15" rx="3" fill="#fff" stroke="#2F4A70" stroke-width="1.4"/><rect x="78" y="82" width="18" height="3" rx="1.5" fill="#2F4A70"/><rect x="78" y="87" width="24" height="2.5" rx="1.2" fill="#C9B4A8"/></g>
+          <circle cx="106" cy="14" r="9" fill="#3F9A78"/><path d="M101.5 14 l3.5 3.5 l6 -7" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
           <b>심장 검사 요약이 저장돼요</b><small>그림과 설명만 (사진 X)</small></div>
       </div>
       <div class="qrnote"><details><summary>자세히</summary>
