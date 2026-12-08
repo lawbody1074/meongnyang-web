@@ -134,6 +134,7 @@ function home() {
   Exam.bind();
   $('#go').onclick = () => f === 'breath' ? go('measure') : addLog(f);
   $('#past') && ($('#past').onclick = () => addLog(f, true));
+  $('#ins') && ($('#ins').onclick = () => insLog());
   const rl = $('#lastCard .lbl a'); if (rl) rl.onclick = () => f === 'breath' ? go('records') : go('logs', f);
   bindCal();
   $('#alarm') && ($('#alarm').onclick = () => alarmSheet(f));
@@ -469,7 +470,8 @@ async function packRecords() {
     b: p.recs.filter(r => ago(r.t) < cut).slice(-40).map(r => [ago(r.t), r.bpm, r.st === 'awake' ? 1 : 0]),
     tp: L('temp').slice(-15).map(r => [ago(r.t), Math.round(r.v * 10)]),
     w: L('wt').slice(-15).map(r => [ago(r.t), Math.round(r.v * 100)]),
-    g: L('glu').slice(-40).map(r => [ago(r.t), Math.round(r.v), tagI[r.tag] || 0]) };
+    g: L('glu').slice(-40).map(r => [ago(r.t), Math.round(r.v), tagI[r.tag] || 0]),
+    i: L('ins').slice(-30).map(r => [ago(r.t), Math.round((r.v || 0) * 100)]) };
   let txt = JSON.stringify(x), mark = 'j';
   if (window.CompressionStream) {
     const z = new Uint8Array(await new Response(new Blob([txt]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
@@ -489,10 +491,13 @@ function recordText() {
     return `\n■ ${name} (${unit}) ${rows.length}개 · 평균 ${avg.toFixed(dec)} · 최저 ${Math.min(...vs)} · 최고 ${Math.max(...vs)}\n`
       + rows.slice(-10).reverse().map(r => `${d(r.t)}  ${val(r)}${tag(r) ? ' ' + tag(r) : ''}`).join('\n') + (rows.length > 10 ? '\n…' : '') + '\n';
   };
+  const ins = () => { const rows = (p.logs?.ins || []).filter(r => r.t >= from); if (!rows.length) return '';
+    return `\n■ 인슐린 ${rows.length}번\n` + rows.slice(-10).reverse().map(r => `${d(r.t)}  💉${r.v ? ' ' + String(+(+r.v).toFixed(2)) + '단위' : ''}`).join('\n') + (rows.length > 10 ? '\n…' : '') + '\n'; };
   const body = part('수면 호흡수', '회/분', p.recs, r => r.bpm, r => r.st === 'awake' ? '깨어 있음' : '')
     + part('체온', '°C', p.logs?.temp || [], r => r.v, () => '')
     + part('몸무게', 'kg', p.logs?.wt || [], r => r.v, () => '')
-    + part('혈당', 'mg/dL', p.logs?.glu || [], r => r.v, r => r.tag || '');
+    + part('혈당', 'mg/dL', p.logs?.glu || [], r => r.v, r => r.tag || '')
+    + ins();
   return `[멍냥체크] ${p.name} (${p.cat ? '고양이' : '강아지'}) 최근 30일 기록\n` + (body || '\n최근 30일 기록이 없어요\n');
 }
 function sendRecords() {
@@ -920,12 +925,14 @@ function records(opt) {
       ${all.length > 5 ? `<button class="link" id="more" style="width:100%">${more ? '접기 ▴' : '전체 보기 (' + all.length + ') ▾'}</button>` : ''}</div>
     <div class="mute" style="text-align:center">기록을 누르면 보내거나 지울 수 있어요</div>`
     : `<div class="card"><div style="font-size:17px;font-weight:700">아직 기록이 없어요</div></div>`}
+    <button class="pastbtn" id="past">🕘 지난 호흡수 넣기</button>
     <button class="cta" id="go"><img class="ic-sl" src="ic-sleep.png" alt=""> 호흡수 재기</button>
     <details class="card"><summary style="font-size:14px;font-weight:500;color:var(--mute)">기록용 앱이에요</summary>
       <p>진단이나 치료를 대신하지 않아요. 걱정되는 점은 담당 수의사와 상의하세요.</p></details>
   </div>`;
   $('#back').onclick = () => history.back();
   $('#go').onclick = () => go('measure');
+  $('#past').onclick = () => addLog('breath', true, () => records(opt));
   $('#more') && ($('#more').onclick = () => records({ all: !more }));
   app.querySelectorAll('.rec').forEach(row => row.onclick = () => {
     const r = D.recs[+row.dataset.i];
@@ -956,7 +963,7 @@ function chart(rs) {
 // ================= 기능: 혈당 · 체온 · 몸무게 (+ 재는 시간 알림) =================
 const IC_SLEEP = '<img class="ic-sl" src="ic-sleep.png" alt="">';
 const FEATS = {
-  breath: { name: '수면 호흡수', short: '호흡수', color: '#E9694A' },
+  breath: { name: '수면 호흡수', short: '호흡수', color: '#E9694A', unit: '회/분', dec: 0, ph: '예: 24' },
   temp: { name: '체온', short: '체온', ic: '🌡️', unit: '°C', color: '#DA8423', dec: 1, ph: '예: 38.6' },
   wt: { name: '몸무게', short: '몸무게', ic: '⚖️', unit: 'kg', color: '#3F9A78', dec: 2, ph: '예: 5.4' },
   glu: { name: '혈당', short: '혈당', ic: '🩸', unit: 'mg/dL', color: '#D2476E', dec: 0, ph: '예: 180' },
@@ -1008,10 +1015,37 @@ function logHome(f) {
       : `<div style="font-size:17px;font-weight:700">아직 기록이 없어요</div><div class="mute">아래 단추로 적어보세요</div>`}
     </div>
     <button class="pastbtn" id="past">🕘 지난 ${F.short} 넣기</button>
-    <button class="cta" id="go">${featIc(f)} ${F.short} 적기</button>`;
+    <button class="cta" id="go">${featIc(f)} ${F.short} 적기</button>
+    ${f === 'glu' ? insCard() : ''}`;
 }
 
-function addLog(f, past) {
+// ---- 인슐린 놓은 시간 ----
+const insDesc = r => when(r.t) + (r.v ? ' · ' + fmtU(r.v) + '단위' : '');
+const fmtU = v => String(+(+v).toFixed(2));
+function insCard() {
+  const r = logs('ins').at(-1);
+  return `<button class="card alarm ins" id="ins"><span class="bell">💉</span><span class="al-t"><b>인슐린 적기</b>
+    <small class="mute">${r ? '마지막 ' + insDesc(r) : '놓은 시간을 적어두세요'}</small></span><i>＋</i></button>`;
+}
+function insLog(after) {
+  const now = new Date(), loc = new Date(now - now.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
+  openSheet(`<h2>💉 인슐린 적기</h2>
+    <label class="when"><span>🕘 언제 놨나요?</span><input type="datetime-local" id="it" value="${loc}" max="${loc}"></label>
+    <div class="numin"><input id="iu" type="text" inputmode="decimal" placeholder="예: 2 (안 적어도 돼요)" autocomplete="off" enterkeyhint="done"><span>단위</span></div>
+    <button class="cta" id="iok">저장</button>`);
+  const iu = $('#iu');
+  iu.onfocus = () => sheetCard.classList.add('typing');
+  iu.onblur = () => setTimeout(() => sheetCard.classList.remove('typing'), 60);
+  iu.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#iok').click(); } };
+  $('#iok').onpointerdown = e => e.preventDefault();
+  $('#iok').onclick = () => {
+    const u = parseFloat(iu.value.replace(',', '.')), t = new Date($('#it').value).getTime() || Date.now();
+    logs('ins').push({ t, v: isFinite(u) && u > 0 ? u : 0 }); logs('ins').sort((a, b) => a.t - b.t); save();
+    closeSheet(); vibrate(30); toast('저장했어요'); (after || home)();
+  };
+}
+
+function addLog(f, past, after) {
   const F = FEATS[f], now = new Date(), loc = new Date(now - now.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
   const tags = f === 'glu' ? ['밥 먹기 전', '밥 먹은 뒤', '인슐린 전'] : [];
   openSheet(`<h2>${featIc(f)} ${past ? '지난 ' + F.short + ' 넣기' : F.name + ' 적기'}</h2>
@@ -1065,33 +1099,44 @@ function addLog(f, past) {
     const v = parseFloat(inp.value.replace(',', '.'));
     if (!isFinite(v) || v <= 0) { toast(f === 'wt' && D.prefs.wtHold ? '두 무게를 적어주세요' : '숫자를 적어주세요'); return (f === 'wt' && D.prefs.wtHold ? $('#wa') : inp).focus(); }
     const t = (past && new Date($('#lt').value).getTime()) || Date.now();
-    logs(f).push({ t, v, tag }); logs(f).sort((a, b) => a.t - b.t); save();
-    closeSheet(); vibrate(30);
-    const j = judge(f, v); toast(j && j[0] ? `${fmt(f, v)}${F.unit} · ${j[1]}` : '저장했어요'); home();
+    if (f === 'breath') { D.recs.push({ t, bpm: Math.round(v), s: 60, st: 'sleep', m: 'manual' }); D.recs.sort((a, b) => a.t - b.t); }
+    else { logs(f).push({ t, v, tag }); logs(f).sort((a, b) => a.t - b.t); }
+    save(); closeSheet(); vibrate(30);
+    const j = judge(f, v); toast(j && j[0] ? `${fmt(f, v)}${F.unit} · ${j[1]}` : '저장했어요'); (after || home)();
   };
 }
 
 function logRecords(f) {
   cur = 'logs';
-  const F = FEATS[f], rs = logs(f), all = rs.slice().reverse();
+  const F = FEATS[f], rs = logs(f), ins = f === 'glu' ? logs('ins') : [];
+  const all = rs.map((r, i) => ({ r, i, k: 'v' })).concat(ins.map((r, i) => ({ r, i, k: 'ins' }))).sort((a, b) => b.r.t - a.r.t);
+  const again = () => logRecords(f);
   app.innerHTML = `
   <div class="bar"><button class="ib" id="back">‹</button><h1>${F.name} 기록</h1></div>
   <div class="body">
-    ${all.length ? `<div class="card">${miniChart(f, rs.slice(-30), 170, true)}</div>
-    <div class="card">${all.slice(0, 100).map((r, i) => { const j = judge(f, r.v);
-      return `<div class="rec" data-i="${rs.length - 1 - i}"><i style="background:${j ? COL[j[0]] : F.color}"></i>
+    ${all.length ? `${rs.length ? `<div class="card">${miniChart(f, rs.slice(-30), 170, true)}</div>` : ''}
+    <div class="card">${all.slice(0, 150).map(({ r, i, k }) => { if (k === 'ins') return `<div class="rec" data-k="ins" data-i="${i}"><i style="background:#8B7BD8"></i>
+        <span>${when(r.t)} <small class="mute">💉 인슐린</small></span><b style="color:#8B7BD8">${r.v ? fmtU(r.v) + '단위' : '💉'}</b></div>`;
+      const j = judge(f, r.v);
+      return `<div class="rec" data-i="${i}"><i style="background:${j ? COL[j[0]] : F.color}"></i>
         <span>${when(r.t)}${r.tag ? ` <small class="mute">${esc(r.tag)}</small>` : ''}</span><b style="color:${j ? COL[j[0]] : 'var(--ink)'}">${fmt(f, r.v)}</b></div>`; }).join('')}</div>
     <div class="mute" style="text-align:center">기록을 누르면 지울 수 있어요</div>`
     : `<div class="card"><div style="font-size:17px;font-weight:700">아직 기록이 없어요</div></div>`}
+    <button class="pastbtn" id="past">🕘 지난 ${F.short} 넣기</button>
     <button class="cta" id="go">${featIc(f)} ${F.short} 적기</button>
+    ${f === 'glu' ? insCard() : ''}
   </div>`;
   $('#back').onclick = () => history.back();
-  $('#go').onclick = () => addLog(f);
+  $('#go').onclick = () => addLog(f, false, again);
+  $('#past').onclick = () => addLog(f, true, again);
+  $('#ins') && ($('#ins').onclick = () => insLog(again));
   app.querySelectorAll('.rec').forEach(row => row.onclick = () => {
-    const i = +row.dataset.i, r = rs[i];
-    openSheet(`<h2>${when(r.t, true)}</h2><div class="res"><div class="n" style="font-size:52px">${fmt(f, r.v)}</div><div class="s">${F.unit}${r.tag ? ' · ' + esc(r.tag) : ''}</div></div>
+    const i = +row.dataset.i, isI = row.dataset.k === 'ins', list = isI ? ins : rs, r = list[i];
+    openSheet(isI ? `<h2>${when(r.t, true)}</h2><div class="res"><div class="n" style="font-size:52px">💉</div><div class="s">인슐린${r.v ? ' · ' + fmtU(r.v) + '단위' : ''}</div></div>
+      <button class="cta light" id="rd">지우기</button>`
+      : `<h2>${when(r.t, true)}</h2><div class="res"><div class="n" style="font-size:52px">${fmt(f, r.v)}</div><div class="s">${F.unit}${r.tag ? ' · ' + esc(r.tag) : ''}</div></div>
       <button class="cta light" id="rd">지우기</button>`);
-    $('#rd').onclick = () => { rs.splice(i, 1); save(); closeSheet(); logRecords(f); };
+    $('#rd').onclick = () => { list.splice(i, 1); save(); closeSheet(); again(); };
   });
 }
 
