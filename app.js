@@ -351,7 +351,7 @@ function openDrawer() {
   drawer.innerHTML = `<div class="dr-bg" data-dclose></div><nav class="dr">
     <button class="dr-head" id="dPet">${avatar(D.pet, 44)}<b>${esc(D.pet.name)}</b><i>▾</i></button>
     <div class="dr-lbl">기능</div>
-    ${MENU.map(k => `<button class="dr-it main${(D.prefs.feat || 'breath') === k ? ' on' : ''}" data-feat="${k}" style="--fc:${FEATS[k].color}"><span>${featIc(k)}</span>${FEATS[k].name}</button>`).join('')}
+    ${MENU.map(k => `<button class="dr-it main${(D.prefs.feat || 'breath') === k ? ' on' : ''}" data-feat="${k}" style="--fc:${FEATS[k].color};--fb:${FBG[k]}"><span>${featIc(k)}</span>${FEATS[k].name}</button>`).join('')}
     <div class="dr-lbl">병원</div>
     <button class="dr-it sub" id="dHos"><span>🏥</span>다니는 병원${D.hospital.name ? `<em>${esc(D.hospital.name)}</em>` : ''}</button>
     <button class="dr-it sub" id="dQr"><span>📷</span>QR로 심장검사 결과 받기</button>
@@ -1019,7 +1019,8 @@ const FEATS = {
   glu: { name: '혈당', short: '혈당', ic: '🩸', unit: 'mg/dL', color: '#D2476E', dec: 0, ph: '예: 180' },
   heart: { name: '심장검사', short: '심장검사', ic: '', color: '#C8463D' },
 };
-const MENU = ['breath', 'wt', 'glu', 'heart'];   // 메뉴에 보이는 기능 (체온은 숨김 · 기록은 그대로 둠)
+const MENU = ['breath', 'wt', 'glu', 'heart'];
+const FBG = { breath: '#FFB896', wt: '#93E2BE', glu: '#FF9DBE', heart: '#FFA08C', temp: '#FFD08A' };   // 메뉴 아이콘 배경 (밝고 선명하게)   // 메뉴에 보이는 기능 (체온은 숨김 · 기록은 그대로 둠)
 const IC_HEART = `<svg class="ic-ht" viewBox="0 0 64 60"><defs>
   <linearGradient id="htg" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#FF7A6E"/><stop offset=".55" stop-color="#EE4E4E"/><stop offset="1" stop-color="#C8343C"/></linearGradient></defs>
   <path d="M32 56 C29 53 6 39 4 22 C2.5 10 11 3 19.5 3 C25.5 3 29.5 6.5 32 11 C34.5 6.5 38.5 3 44.5 3 C53 3 61.5 10 60 22 C58 39 35 53 32 56 Z" fill="url(#htg)" stroke="#5A1418" stroke-width="3.4" stroke-linejoin="round"/>

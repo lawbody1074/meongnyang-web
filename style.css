@@ -231,7 +231,7 @@ body.ime .sheet-card{padding-bottom:12px;max-height:calc(100% - var(--top) - 8px
 .pill2{height:34px;padding:0 12px;border-radius:17px;border:1.5px solid var(--line);color:var(--navy);font-weight:700;font-size:13.5px;white-space:nowrap;background:var(--card)}
 /* 메뉴: 기능 4개는 크게, 병원·앱 메뉴는 작게 */
 .dr-it.main{height:60px;font-size:18.5px;font-weight:800;gap:14px}
-.dr-it.main span{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--fc) 30%,transparent);font-size:21px}
+.dr-it.main span{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--fb,#eee);font-size:21px}
 .dr-it.main span .ic-sl{width:40px;height:40px}
 .dr-it.main.on{background:color-mix(in srgb,var(--fc) 13%,transparent);color:var(--fc)}
 .dr-it.sub{height:42px;font-size:15px;font-weight:500;color:var(--mute);gap:10px}
