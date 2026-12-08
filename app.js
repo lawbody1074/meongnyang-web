@@ -950,6 +950,7 @@ function addLog(f, past) {
   const F = FEATS[f], now = new Date(), loc = new Date(now - now.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
   const tags = f === 'glu' ? ['밥 먹기 전', '밥 먹은 뒤', '인슐린 전'] : [];
   openSheet(`<h2>${featIc(f)} ${past ? '지난 ' + F.short + ' 넣기' : F.name + ' 적기'}</h2>
+    ${past ? `<label class="when"><span>📅 언제 기록인가요?</span><input type="datetime-local" id="lt" value="${loc}" max="${loc}"></label>` : ''}
     ${f === 'wt' ? `<div class="seg2" id="wm"><button data-m="0">⚖️ 혼자 재기</button><button data-m="1">🤗 안고 재기</button></div>
       <div id="hold" hidden>
         <div class="hrow"><span>함께 잰 무게</span><input id="wa" type="text" inputmode="decimal" placeholder="예: 65.4" autocomplete="off"><em>kg</em></div>
@@ -958,7 +959,6 @@ function addLog(f, past) {
         <div class="hrow res"><span>아이 몸무게</span><b id="wr">–</b><em>kg</em></div></div>` : ''}
     <div class="numin" id="lvbox"><input id="lv" type="text" inputmode="decimal" placeholder="${F.ph}" autocomplete="off" enterkeyhint="done"><span>${F.unit}</span></div>
     ${tags.length ? `<div class="tags">${tags.map(t => `<button data-t="${t}">${t}</button>`).join('')}</div>` : ''}
-    ${past ? `<label class="lbl when">언제 기록인가요?<input type="datetime-local" id="lt" value="${loc}" max="${loc}"></label>` : ''}
     <button class="cta" id="lok">저장</button>`);
   let tag = '';
   sheetCard.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
@@ -982,6 +982,7 @@ function addLog(f, past) {
       D.prefs.wtHold = m; save();
       sheetCard.querySelectorAll('#wm button').forEach(b => b.classList.toggle('on', +b.dataset.m === m));
       $('#hold').hidden = !m; $('#lvbox').hidden = !!m;
+      if (past) return;
       if (m) { inp.value = ''; setTimeout(() => wa.focus(), 50); } else setTimeout(() => inp.focus(), 50);
     };
     sheetCard.querySelectorAll('#wm button').forEach(b => b.onclick = () => mode(+b.dataset.m));
@@ -993,7 +994,7 @@ function addLog(f, past) {
     wa.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); wb.focus(); } };
     wb.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#lok').click(); } };
     mode(D.prefs.wtHold ? 1 : 0);
-  } else setTimeout(() => inp.focus(), 250);
+  } else if (!past) setTimeout(() => inp.focus(), 250);
   $('#lok').onpointerdown = e => e.preventDefault();   // 키보드 떠 있어도 한 번에 눌리게
   $('#lok').onclick = () => {
     const v = parseFloat(inp.value.replace(',', '.'));
