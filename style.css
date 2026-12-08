@@ -404,7 +404,6 @@ button.rec.exr b{color:var(--navy);font-size:14px}
 .hmrow input{flex:1;min-width:0;height:44px;font-size:14px}
 .hmrow .pill2{flex:none;height:44px;padding:0 16px}
 .ic-sc{width:24px;height:24px;display:block}
-.bar .mode .ic-sc{width:20px;height:20px}
-.bar .mode .ic-sc *{stroke:#fff}
+.bar .mode .ic-sc{width:22px;height:22px}
 .dr-it.main span .ic-sc{width:24px;height:24px}
-.cta .fic .ic-sc{width:22px;height:22px}.cta .fic .ic-sc *{stroke:#fff}
+.cta .fic .ic-sc{width:22px;height:22px}

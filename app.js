@@ -1022,12 +1022,18 @@ const FEATS = {
 const MENU = ['breath', 'wt', 'glu', 'heart'];   // 메뉴에 보이는 기능 (체온은 숨김 · 기록은 그대로 둠)
 const IC_HEART = `<svg class="ic-ht" viewBox="0 0 64 60"><defs>
   <linearGradient id="htg" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#FF7A6E"/><stop offset=".55" stop-color="#EE4E4E"/><stop offset="1" stop-color="#C8343C"/></linearGradient></defs>
-  <path d="M32 56 C29 53 6 39 4 22 C2.5 10 11 3 19.5 3 C25.5 3 29.5 6.5 32 11 C34.5 6.5 38.5 3 44.5 3 C53 3 61.5 10 60 22 C58 39 35 53 32 56 Z" fill="url(#htg)" stroke="#9E2630" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M32 56 C29 53 6 39 4 22 C2.5 10 11 3 19.5 3 C25.5 3 29.5 6.5 32 11 C34.5 6.5 38.5 3 44.5 3 C53 3 61.5 10 60 22 C58 39 35 53 32 56 Z" fill="url(#htg)" stroke="#5A1418" stroke-width="3.4" stroke-linejoin="round"/>
   <path d="M14 13 C10 16 9.5 22 11.5 27" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".55"/>
   <path d="M38 50 C46 44 53 36 55 27" fill="none" stroke="#A92A34" stroke-width="3" stroke-linecap="round" opacity=".35"/></svg>`;
 // 몸무게: 체중계 라인 아이콘
-const IC_SCALE = `<svg class="ic-sc" viewBox="0 0 48 48" fill="none" stroke="#3F9A78" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-  <rect x="6" y="6" width="36" height="36" rx="9"/><path d="M15 19 a9 9 0 0 1 18 0 z"/><path d="M24 19 l3.5 -5"/><path d="M17 33 h3 M28 33 h3"/></svg>`;
+const IC_SCALE = `<svg class="ic-sc" viewBox="0 0 48 48"><defs>
+  <linearGradient id="scg" x1="0" y1="0" x2=".2" y2="1"><stop offset="0" stop-color="#7FD3B0"/><stop offset="1" stop-color="#3F9A78"/></linearGradient></defs>
+  <rect x="5" y="6" width="38" height="37" rx="10" fill="url(#scg)" stroke="#1F5E47" stroke-width="2.6"/>
+  <path d="M10 12 q2 -3 6 -3" stroke="#fff" stroke-width="2.6" stroke-linecap="round" fill="none" opacity=".6"/>
+  <path d="M13 21 a11 11 0 0 1 22 0 z" fill="#fff" stroke="#1F5E47" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M17 18 l1.2 1.2 M24 13.5 v1.8 M31 18 l-1.2 1.2" stroke="#1F5E47" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M24 21 l4 -5.5" stroke="#E5533D" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="21" r="1.8" fill="#1F5E47"/>
+  <rect x="13" y="32" width="7" height="4" rx="2" fill="#1F5E47" opacity=".55"/><rect x="28" y="32" width="7" height="4" rx="2" fill="#1F5E47" opacity=".55"/></svg>`;
 const ALARM_FEATS = ['breath', 'glu'];
 const featIc = (f, cls = 'fic') => f === 'breath' ? IC_SLEEP : f === 'heart' ? `<span class="${cls}">${IC_HEART}</span>` : f === 'wt' ? `<span class="${cls}">${IC_SCALE}</span>` : `<span class="${cls}">${FEATS[f].ic}</span>`;
 const logs = f => { const p = D.pet; p.logs = p.logs || {}; return (p.logs[f] = p.logs[f] || []); };
