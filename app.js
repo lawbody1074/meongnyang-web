@@ -140,6 +140,7 @@ function home() {
   $('#past') && ($('#past').onclick = () => addLog(f, true));
   bindDuo(); bindGlu(home);
   const rl = $('#lastCard .lbl a'); if (rl) rl.onclick = () => f === 'breath' ? go('records') : go('logs', f);
+  app.querySelectorAll('#lastCard > svg, #lastCard > .gwrap').forEach(g => { g.style.cursor = 'pointer'; g.onclick = () => rl && rl.onclick(); });
   bindCal();
   $('#alarm') && ($('#alarm').onclick = () => alarmSheet(f));
   $('#who').onclick = () => petUnset() ? petEdit(0) : petPicker();
@@ -502,7 +503,7 @@ function recordText() {
     return `\n■ 밥 먹은 시간 ${rows.length}번\n` + rows.slice(-10).reverse().map(r => `${d(r.t)}  🍚`).join('\n') + (rows.length > 10 ? '\n…' : '') + '\n'; };
   const body = part('수면 호흡수', '회/분', p.recs, r => r.bpm, r => r.st === 'awake' ? '깨어 있음' : '')
     + part('체온', '°C', p.logs?.temp || [], r => r.v, () => '')
-    + part('몸무게', 'kg', p.logs?.wt || [], r => r.v, r => r.src === 'hosp' ? '(병원)' : '')
+    + part('몸무게', 'kg', p.logs?.wt || [], r => r.v, r => r.src === 'hosp' ? '(병원에서 측정)' : '')
     + part('혈당', 'mg/dL', p.logs?.glu || [], r => r.v, r => r.tag || '')
     + ins() + meal();
   return `[멍냥체크] ${p.name} (${p.cat ? '고양이' : '강아지'}) 최근 30일 기록\n` + (body || '\n최근 30일 기록이 없어요\n');
@@ -1011,7 +1012,7 @@ function miniChart(f, rs, H = 46, big) {
       return `${on ? `<circle cx="${cx}" cy="${cy}" r="8" fill="${FEATS[f].color}" opacity=".2"/>` : ''}${r.src === 'hosp'
         ? `<rect x="${cx - rr - 1}" y="${cy - rr - 1}" width="${2 * rr + 2}" height="${2 * rr + 2}" rx="1.5" fill="#fff" stroke="#2F6FB0" stroke-width="2.2"/>`
         : `<circle cx="${cx}" cy="${cy}" r="${rr}" fill="${col(r)}" ${op}/>`}`; }).join('')}</svg>
-    ${f === 'wt' && rs.some(r => r.src === 'hosp') ? '<div class="g-leg"><span><i class="f" style="background:#3F9A78"></i>집에서 잰 것</span><span><i class="hq"></i>병원에서 잰 것</span></div>' : ''}`;
+    ${f === 'wt' && rs.some(r => r.src === 'hosp') ? '<div class="g-leg"><span><i class="hq"></i>병원에서 측정</span></div>' : ''}`;
 }
 
 function logHome(f) {
@@ -1028,7 +1029,7 @@ function logHome(f) {
         ${gluBlock(false)}` : `<div class="big"><span class="n" style="color:${j ? COL[j[0]] : 'var(--ink)'}">${fmt(f, r.v)}</span><span class="u">${F.unit}</span>
           ${j ? `<span class="chip" style="color:${COL[j[0]]};background:${BG[j[0]]}">${j[1]}</span>` : ''}
           ${diff !== null && Math.abs(diff) >= .005 ? `<span class="chip">${diff > 0 ? '▲' : '▼'} ${fmt(f, Math.abs(diff))}${F.unit}</span>` : ''}</div>
-        <div class="mute" style="margin-top:6px">${whenF(f, r.t)}${r.src === 'hosp' ? ' · 🏥 병원에서 잼' : ''}${r.tag ? ' · ' + esc(r.tag) : ''}</div>
+        <div class="mute" style="margin-top:6px">${whenF(f, r.t)}${r.src === 'hosp' ? ' · 🏥 병원에서 측정' : ''}${r.tag ? ' · ' + esc(r.tag) : ''}</div>
         ${j && j[2] ? `<div class="advice" style="color:${COL[j[0]]}">${j[2]}</div>` : ''}
         ${miniChart(f, rs.slice(-14))}`)
       : `<div style="font-size:17px;font-weight:700">아직 기록이 없어요</div><div class="mute">아래 단추로 적어보세요</div>`}
@@ -1212,16 +1213,20 @@ function bindZoom(redraw) {
   const w = $('#gw'); if (!w) return;
   const P = new Map(); let g0 = null, moved = false;
   const L = 30, Rr = 312, MIN = 36e5, MAX = 31 * 864e5;
+  const LV = [1, 2, 3, 4, 5, 6, 8, 10, 12, 18, 24, 30, 36, 48, 72, 96, 120, 168, 240, 336, 504, 720].map(h => h * 36e5);
+  const snap = ms => LV.reduce((a, b) => Math.abs(Math.log(b / ms)) < Math.abs(Math.log(a / ms)) ? b : a);
   const frac = cx => { const r = w.getBoundingClientRect(); return ((cx - r.left) / r.width * 320 - L) / (Rr - L); };
   const begin = () => { const [f, t] = gluWindow(true); g0 = { f, t, xs: [...P.values()] }; };
-  const paint = () => { const [f, t] = gluWindow(true); w.innerHTML = gluChart(f, t, true); const g = $('#grng'); if (g) g.textContent = rngTxt(f, t); };
+  const paint = () => { const [f, t] = gluWindow(true); w.innerHTML = gluChart(f, t, true); const g = $('#grng'); if (g) g.textContent = rngTxt(f, t);
+    const z = $('.g-zoom'); if (z && GV.span) z.innerHTML = `<b id="gzl">${spanTxt(GV.span)}</b>`; };
   w.onpointerdown = e => { P.set(e.pointerId, e.clientX); try { w.setPointerCapture(e.pointerId); } catch (x) {} begin(); };
   w.onpointermove = e => {
     if (!P.has(e.pointerId) || !g0) return; P.set(e.pointerId, e.clientX);
     const xs = [...P.values()], span0 = g0.t - g0.f; let from, span;
     if (xs.length >= 2 && g0.xs.length >= 2) {
       const d0 = Math.abs(g0.xs[0] - g0.xs[1]) || 1, d = Math.abs(xs[0] - xs[1]) || 1;
-      span = Math.min(MAX, Math.max(MIN, span0 * d0 / d));
+      span = snap(Math.min(MAX, Math.max(MIN, span0 * d0 / d)));
+      if (span !== GV.span) vibrate(6);
       const tm = g0.f + span0 * frac((g0.xs[0] + g0.xs[1]) / 2);
       from = tm - span * frac((xs[0] + xs[1]) / 2);
     } else {
@@ -1293,6 +1298,7 @@ function gluChart(from, to, big) {
     ${rs.length ? '' : `<text x="${(L + Rr) / 2}" y="${(T + B) / 2 + 4}" font-size="12" fill="var(--mute)" text-anchor="middle">이 기간엔 혈당 기록이 없어요</text>`}
   </svg>`;
 }
+const spanTxt = ms => { const h = Math.round(ms / 36e5); return h < 48 ? `🔍 ${h}시간` : `🔍 ${Math.round(h / 24)}일`; };
 const rngTxt = (from, to) => { const a = new Date(from), b = new Date(to), md = d => `${d.getMonth() + 1}/${d.getDate()}`, hm = d => `${d.getHours()}:${pad2(d.getMinutes())}`;
   return to - from < 864e5 * 1.5 && (to - from) % 864e5 ? `${md(a)} ${hm(a)} ~ ${md(a) === md(b) ? '' : md(b) + ' '}${hm(b)}` : `${md(a)} ~ ${md(b)}`; };
 function gluBlock(big) {
@@ -1300,7 +1306,7 @@ function gluBlock(big) {
   const rng = big ? `<div class="g-nav"><button data-gm="-1">‹</button><span id="grng">${rngTxt(from, to)}</span><button data-gm="1" ${GV.end ? '' : 'disabled'}>›</button></div>` : '<span></span>';
   return `<div class="g-top">${rng}<div class="gseg">${GSPAN.map(([n, l]) => `<button data-gs="${n}" class="${n === S && !(big && GV.span) ? 'on' : ''}">${l}</button>`).join('')}</div></div>
     <div class="gwrap"${big ? ' id="gw"' : ''}>${gluChart(from, to, big)}</div>
-    ${big ? `<div class="g-zoom">${GV.span ? '<button id="gz0">↺ 원래 크기</button>' : '<span>🤏 두 손가락으로 벌리면 확대돼요</span>'}</div>` : ''}
+    ${big ? `<div class="g-zoom">${GV.span ? `<b id="gzl">${spanTxt(GV.span)}</b> <button id="gz0">↺ 원래 크기</button>` : '<span>🤏 두 손가락으로 벌리면 확대돼요</span>'}</div>` : ''}
     <div class="g-leg"><span><i class="o"></i>밥 먹기 전</span><span><i class="f"></i>밥 먹은 뒤</span><span><i class="m"></i>밥</span><span><i class="in"></i>인슐린</span><span><i class="z"></i>정상</span></div>`;
 }
 function bindGlu(redraw, big) {
@@ -1390,7 +1396,7 @@ function logRecords(f) {
     if (k === 'meal') return `<div class="rec" data-k="meal" data-i="${i}"><i style="background:#B08D6E"></i><span>${when(r.t)} <small class="mute">🍚 밥</small></span><b style="color:#B08D6E">🍚</b></div>`;
     const j = judge(f, r.v);
     return `<div class="rec" data-i="${i}"><i style="background:${r.src === 'hosp' ? '#2F6FB0' : j ? COL[j[0]] : F.color}"></i>
-      <span>${whenF(f, r.t)}${r.src === 'hosp' ? ' <small class="hosp">🏥 병원</small>' : ''}${r.tag ? ` <small class="mute">${esc(r.tag)}</small>` : glu ? ' <small class="need">밥 전·후?</small>' : ''}</span><b style="color:${j ? COL[j[0]] : 'var(--ink)'}">${fmt(f, r.v)}</b></div>`;
+      <span>${whenF(f, r.t)}${r.src === 'hosp' ? ' <small class="hosp">🏥 병원에서 측정</small>' : ''}${r.tag ? ` <small class="mute">${esc(r.tag)}</small>` : glu ? ' <small class="need">밥 전·후?</small>' : ''}</span><b style="color:${j ? COL[j[0]] : 'var(--ink)'}">${fmt(f, r.v)}</b></div>`;
   };
   app.innerHTML = `
   <div class="bar"><button class="ib" id="back">‹</button><h1>${F.name} 기록</h1></div>
@@ -1411,7 +1417,7 @@ function logRecords(f) {
     const i = +el.dataset.i, k = el.dataset.k, list = k === 'ins' ? ins : k === 'meal' ? meal : rs, r = list[i];
     const big = k === 'ins' ? `<div class="n" style="font-size:52px">💉</div><div class="s">인슐린 주사${r.v ? ' · ' + fmtU(r.v) + 'U' : ''}</div>`
       : k === 'meal' ? `<div class="n" style="font-size:52px">🍚</div><div class="s">밥 먹은 시간</div>`
-      : `<div class="n" style="font-size:52px">${fmt(f, r.v)}</div><div class="s">${F.unit}${r.tag ? ' · ' + esc(r.tag) : ''}</div>${r.src === 'hosp' ? `<div class="hosp-l">🏥 ${esc(r.h || '병원')}에서 잰 몸무게</div>` : ''}`;
+      : `<div class="n" style="font-size:52px">${fmt(f, r.v)}</div><div class="s">${F.unit}${r.tag ? ' · ' + esc(r.tag) : ''}</div>${r.src === 'hosp' ? `<div class="hosp-l">🏥 ${esc(r.h || '병원')}에서 측정</div>` : ''}`;
     openSheet(`<div class="shd"><h2>${k ? when(r.t, true) : whenF(f, r.t, true)}</h2><button class="pen" id="re" aria-label="고치기">✏️</button></div>
       <div class="res">${big}</div>
       ${glu && !k && !r.tag ? `<div class="need-box">밥 먹기 전인지 뒤인지 아직 몰라요.<br>✏️ 를 눌러 정해주세요</div>` : ''}
@@ -1493,7 +1499,7 @@ const Exam = (() => {
     return `<div class="exhead"><div class="mute">${esc(x.d)} · ${esc(x.h || '')}</div>
         <div style="font-size:19px;font-weight:800">${esc(x.n || D.pet.name)} 심장 검사</div></div>
       ${heart(x)}
-      ${x.w ? `<div class="mute" style="text-align:center">🏥 병원에서 잰 몸무게 <b style="color:var(--ink)">${x.w}kg</b> · 몸무게 기록에 넣었어요</div>` : ''}
+      ${x.w ? `<div class="mute" style="text-align:center">🏥 병원에서 측정한 몸무게 <b style="color:var(--ink)">${x.w}kg</b> · 몸무게 기록에 넣었어요</div>` : ''}
       ${x.s ? `<div class="card" style="margin:8px 0">${esc(x.s)}</div>` : ''}
       <details class="card"><summary>수치</summary>${rows}<p class="mute" style="font-size:12.5px">정상 범위를 벗어난 칸은 색으로 표시돼요. 자세한 설명은 담당 선생님께 들어주세요.</p></details>`;
   }

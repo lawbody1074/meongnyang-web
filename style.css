@@ -393,3 +393,4 @@ button.rec.exr b{color:var(--navy);font-size:14px}
 .g-nav span{white-space:nowrap;font-size:12.5px}
 .g-top{flex-wrap:nowrap}
 .dt-row.one{grid-template-columns:1fr}
+.g-zoom b{font-size:12.5px;color:var(--navy);margin-right:6px}
