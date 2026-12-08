@@ -1258,7 +1258,7 @@ function bindZoom(redraw) {
 
 // ---- 혈당 그래프 (시간 축 · 하루/이틀/일주일 · 정상 범위 · 밥 시간 세로 점선) ----
 const GV = { end: 0, span: 0 };   // span: 두 손가락으로 확대했을 때 보이는 길이(ms)   // 기록 화면에서 ‹ › 로 옮긴 끝 시각 (0 = 자동)
-const GSPAN = [[1, '하루'], [2, '이틀'], [7, '일주일'], [30, '한달']];
+const GSPAN = [[1, '하루'], [7, '일주일'], [30, '한달']];
 const gluRef = () => D.pet.cat ? [71, 159] : [74, 143];   // 정상 범위 (mg/dL)
 const preTag = t => t === '밥 먹기 전' || t === '인슐린 전', postTag = t => t === '밥 먹은 뒤';
 // 밥 시간 기준 자동 표시: 가장 가까운 밥(6시간 이내)으로 '밥 먹기 32분 전' / '밥 먹고 42분 후'
@@ -1273,7 +1273,8 @@ function mealRel(t) {
 const gluSide = r => { const m = mealRel(r.t); return m ? (m.pre ? 'pre' : 'post') : preTag(r.tag) ? 'pre' : postTag(r.tag) ? 'post' : ''; };
 const gluNote = r => { const m = mealRel(r.t); return m ? m.txt : r.tag || ''; };
 function gluWindow(big) {
-  const S = D.prefs.gspan || 1, day = 864e5, rs = logs('glu');
+  if (![1, 7, 30].includes(D.prefs.gspan)) D.prefs.gspan = 1;
+  const S = D.prefs.gspan, day = 864e5, rs = logs('glu');
   if (!big && CAL.sel) {   // 달력에서 고른 날
     const [y, m, d] = CAL.sel.split('-').map(Number), e = new Date(y, m - 1, d + 1).getTime();
     return [e - S * day, e];
