@@ -245,3 +245,7 @@ body.ime .sheet-card{padding-bottom:12px;max-height:calc(100% - var(--top) - 8px
 #hmb input{margin-top:10px}
 .hcard .hk,.hcard img{flex:none}
 .hcard span.hk{flex:none;display:grid}
+.qrnote{font-size:14px;color:var(--mute);text-align:center;line-height:1.55}
+.qrnote b{color:var(--ink)}
+.qrnote details{margin-top:4px;text-align:left}.qrnote summary{text-align:center;color:var(--navy);font-weight:700}
+.qrnote p{margin:8px 0 0}

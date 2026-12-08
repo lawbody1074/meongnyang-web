@@ -290,7 +290,7 @@ function openDrawer() {
     ${Object.keys(FEATS).map(k => `<button class="dr-it main${(D.prefs.feat || 'breath') === k ? ' on' : ''}" data-feat="${k}" style="--fc:${FEATS[k].color}"><span>${featIc(k)}</span>${FEATS[k].name}</button>`).join('')}
     <div class="dr-lbl">병원</div>
     <button class="dr-it sub" id="dHos"><span>🏥</span>다니는 병원${D.hospital.name ? `<em>${esc(D.hospital.name)}</em>` : ''}</button>
-    <button class="dr-it sub" id="dQr"><span>📷</span>QR로 검사 결과 받기</button>
+    <button class="dr-it sub" id="dQr"><span>📷</span>QR로 검사 결과 받기<em>심장 검사</em></button>
     <button class="dr-it sub" id="dRec"><span>📤</span>기록 병원으로 보내기</button>
     <div class="dr-lbl">앱</div>
     <button class="dr-it sub" id="dSet"><span>⚙️</span>설정</button>
@@ -1074,15 +1074,20 @@ const Exam = (() => {
   }
 
   function scan() {
-    scanCore('검사 결과 QR을 비춰주세요', text => {
+    scanCore('병원에서 보여준 QR을 비춰주세요', text => {
       const x = decode(text); if (!x) return false;
       return () => { show(x, store(x)); home(); };
-    });
+    }, `<div class="qrnote">🫀 <b>심장 검사 요약</b>(그림·설명)만 받을 수 있어요
+      <details><summary>자세히</summary>
+        <p>병원에서 선생님이 <b>멍냥체크 QR</b>을 보여줄 때 찍으면, 그날 설명 들은 <b>심장 검사 요약</b>이 아이 기록에 저장돼요.</p>
+        <p>오늘 받은 모든 검사가 자동으로 오는 건 아니에요. 초음파·엑스레이 사진, 혈액검사, 진료 기록은 받을 수 없어요.</p>
+      </details></div>`);
   }
-  function scanCore(title, handle) {
+  function scanCore(title, handle, note) {
     let stream = null, stop = false, bad = '';
     openSheet(`<div style="font-size:17px;font-weight:800;text-align:center">${title}</div>
       <div class="qrbox"><video id="qv" playsinline muted></video><div class="qrframe"></div></div>
+      ${note || ''}
       <button class="cta light" data-close>취소</button>`,
       () => { stop = true; stream && stream.getTracks().forEach(t => t.stop()); });
     const v = $('#qv'), cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
