@@ -414,8 +414,7 @@ const KSHOT = `<div class="kshot">
     <rect x="58" y="34" width="56" height="15" rx="5" fill="#FFF0EA" stroke="#F25C3C" stroke-width="1.4"/>
     <text x="62" y="44" font-size="6.5" font-weight="800" fill="#F25C3C">URL 복사하기</text>
     <text x="62" y="60" font-size="6" fill="#444">카톡 친구에게 전달</text>
-    <circle cx="40" cy="58" r="14" fill="#fff"/><image href="hosp-bodeum.png" x="29" y="47" width="22" height="22"/>
-    <text x="40" y="86" font-size="8" font-weight="800" text-anchor="middle" fill="#222">OO동물병원</text>
+    <text x="60" y="84" font-size="8.5" font-weight="800" text-anchor="middle" fill="#222">OO동물병원</text>
     <rect x="8" y="96" width="104" height="40" rx="8" fill="#fff"/><rect x="14" y="104" width="30" height="5" rx="2.5" fill="#DDD"/>
     <circle cx="20" cy="122" r="5" fill="#EEE"/><rect x="30" y="119" width="40" height="5" rx="2.5" fill="#DDD"/>
     <rect x="8" y="142" width="104" height="26" rx="8" fill="#fff"/><rect x="14" y="152" width="34" height="5" rx="2.5" fill="#DDD"/>
