@@ -1041,10 +1041,10 @@ function timeSheet(kind, after, idx) {   // kind: 'ins' | 'meal'
   const L = logs(kind), r = idx != null ? L[idx] : null, now = isoLoc(Date.now());
   const ins = kind === 'ins';
   openSheet(`<h2>${r ? '✏️ ' : ''}${ins ? '💉 인슐린' : '🍚 밥'} ${r ? '고치기' : '적기'}</h2>
-    <label class="when"><span>🕘 ${ins ? '언제 주사했나요?' : '언제 먹었나요?'}</span><input type="datetime-local" id="it" value="${r ? isoLoc(r.t) : now}" max="${now}"></label>
-    ${ins ? `<div class="numin"><input id="iu" type="text" inputmode="decimal" placeholder="예: 2 (안 적어도 돼요)" autocomplete="off" enterkeyhint="done" value="${r && r.v ? fmtU(r.v) : ''}"><span>U</span></div>` : ''}
+    ${dtField('it', ins ? '언제 주사했나요?' : '언제 먹었나요?', r ? r.t : Date.now())}
+    ${ins ? `<div class="numin"><input id="iu" type="text" inputmode="decimal" placeholder="예: 2 (안 적어도 돼요)" autocomplete="off" enterkeyhint="done" value="${r && r.v ? fmtU(r.v) : ''}"><span>U</span></div>${SYRINGE}` : ''}
     <button class="cta" id="iok">저장</button>`);
-  const iu = $('#iu');
+  const iu = $('#iu'); bindDt('it');
   if (iu) {
     iu.onfocus = () => sheetCard.classList.add('typing');
     iu.onblur = () => setTimeout(() => sheetCard.classList.remove('typing'), 60);
@@ -1052,7 +1052,7 @@ function timeSheet(kind, after, idx) {   // kind: 'ins' | 'meal'
   }
   $('#iok').onpointerdown = e => e.preventDefault();
   $('#iok').onclick = () => {
-    const t = new Date($('#it').value).getTime() || Date.now(), o = { t };
+    const t = Math.min(Date.now(), new Date($('#it').value).getTime() || Date.now()), o = { t };
     if (ins) { const u = parseFloat(iu.value.replace(',', '.')); o.v = isFinite(u) && u > 0 ? u : 0; }
     if (r) L[idx] = o; else L.push(o);
     L.sort((a, b) => a.t - b.t); save();
@@ -1062,9 +1062,117 @@ function timeSheet(kind, after, idx) {   // kind: 'ins' | 'meal'
 const insLog = (after, i) => timeSheet('ins', after, i);
 const mealLog = (after, i) => timeSheet('meal', after, i);
 
+// ---- 날짜·시간 고르기 (작은 달력 + 동그란 시계) ----
+const IC_CLOCK = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+const IC_CAL = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
+function dtField(id, label, t) {
+  return `<div class="when dt" data-dt="${id}"><span>${label}</span>
+    <div class="dt-row"><button type="button" class="dt-c" data-p="d">${IC_CAL}<b></b></button><button type="button" class="dt-c" data-p="t">${IC_CLOCK}<b></b></button></div>
+    <div class="dt-pan"></div><input type="hidden" id="${id}" value="${isoLoc(t)}"></div>`;
+}
+function bindDt(id) {
+  const box = sheetCard.querySelector(`[data-dt="${id}"]`), inp = box.querySelector('input[type=hidden]'), pan = box.querySelector('.dt-pan');
+  const [cD, cT] = box.querySelectorAll('.dt-c');
+  let v = new Date(inp.value), open = '', vm = new Date(v.getFullYear(), v.getMonth(), 1);
+  const W = '일월화수목금토', ap = d => d.getHours() < 12 ? '오전' : '오후', h12 = d => d.getHours() % 12 || 12;
+  const chips = () => {
+    cD.querySelector('b').textContent = `${v.getMonth() + 1}월 ${v.getDate()}일 (${W[v.getDay()]})`;
+    cT.querySelector('b').textContent = `${ap(v)} ${h12(v)}:${pad2(v.getMinutes())}`;
+    cD.classList.toggle('on', open === 'd'); cT.classList.toggle('on', open === 't');
+    inp.value = isoLoc(+v);
+  };
+  const calPane = () => {
+    const y = vm.getFullYear(), m = vm.getMonth(), first = new Date(y, m, 1).getDay(), n = new Date(y, m + 1, 0).getDate(), now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    let g = '';
+    for (let i = 0; i < first; i++) g += '<i></i>';
+    for (let d = 1; d <= n; d++) {
+      const t = new Date(y, m, d).getTime(), sel = v.getFullYear() === y && v.getMonth() === m && v.getDate() === d;
+      g += `<button type="button" data-day="${d}" class="${sel ? 'sel' : ''}${t === today ? ' td' : ''}" ${t > today ? 'disabled' : ''}>${d}</button>`;
+    }
+    const nextOk = new Date(y, m + 1, 1) <= now;
+    pan.innerHTML = `<div class="dc"><div class="dc-h"><button type="button" data-mv="-1">‹</button><b>${y}년 ${m + 1}월</b><button type="button" data-mv="1" ${nextOk ? '' : 'disabled'}>›</button></div>
+      <div class="dc-w">${[...W].map(c => `<i>${c}</i>`).join('')}</div><div class="dc-g">${g}</div></div>`;
+    pan.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { vm = new Date(y, m + +b.dataset.mv, 1); calPane(); });
+    pan.querySelectorAll('[data-day]').forEach(b => b.onclick = () => {
+      v = new Date(y, m, +b.dataset.day, v.getHours(), v.getMinutes()); open = 't'; chips(); clockPane(); vibrate(10);
+    });
+  };
+  const clockPane = () => {
+    const nums = [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((n, i) => { const a = i * Math.PI / 6;
+      return `<text x="${100 + 62 * Math.sin(a)}" y="${104 - 62 * Math.cos(a)}" text-anchor="middle" font-size="${n % 3 ? 12 : 15}" font-weight="${n % 3 ? 500 : 800}" fill="var(--${n % 3 ? 'mute' : 'ink'})">${n}</text>`; }).join('');
+    const ticks = Array.from({ length: 60 }, (_, i) => { const a = i * Math.PI / 30, r1 = i % 5 ? 82 : 78;
+      return `<line x1="${100 + r1 * Math.sin(a)}" y1="${100 - r1 * Math.cos(a)}" x2="${100 + 86 * Math.sin(a)}" y2="${100 - 86 * Math.cos(a)}" stroke="var(--line)" stroke-width="${i % 5 ? 1 : 2}"/>`; }).join('');
+    pan.innerHTML = `<div class="ck">
+      <div class="ck-ap"><button type="button" data-ap="0">오전</button><button type="button" data-ap="1">오후</button></div>
+      <svg viewBox="0 0 200 200" class="ck-f"><circle cx="100" cy="100" r="92" fill="var(--card)" stroke="var(--navy)" stroke-width="2.5"/>
+        <circle cx="100" cy="100" r="84" fill="none" stroke="var(--soft)" stroke-width="14"/>${ticks}${nums}
+        <line id="hh" x1="100" y1="100" x2="100" y2="58" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/>
+        <line id="mh" x1="100" y1="100" x2="100" y2="34" stroke="var(--navy)" stroke-width="3" stroke-linecap="round"/>
+        <circle id="hk" cx="100" cy="16" r="9" fill="var(--navy)" opacity=".9"/><circle cx="100" cy="100" r="5" fill="var(--ink)"/></svg>
+      <div class="ck-in"><input id="ckh" inputmode="numeric" maxlength="2" autocomplete="off"><span>:</span><input id="ckm" inputmode="numeric" maxlength="2" autocomplete="off"></div>
+      <div class="ck-tip">시계 둘레를 누르면 대략 맞춰져요 · 숫자는 직접 고칠 수 있어요</div></div>`;
+    const svg = pan.querySelector('svg'), hI = $('#ckh'), mI = $('#ckm');
+    const hands = full => {
+      const mins = (v.getHours() % 12) * 60 + v.getMinutes(), ha = mins / 720 * 2 * Math.PI, ma = v.getMinutes() / 60 * 2 * Math.PI;
+      const P = (a, r) => [100 + r * Math.sin(a), 100 - r * Math.cos(a)];
+      const [hx, hy] = P(ha, 44), [mx, my] = P(ma, 66), [kx, ky] = P(ha, 84);
+      svg.querySelector('#hh').setAttribute('x2', hx); svg.querySelector('#hh').setAttribute('y2', hy);
+      svg.querySelector('#mh').setAttribute('x2', mx); svg.querySelector('#mh').setAttribute('y2', my);
+      svg.querySelector('#hk').setAttribute('cx', kx); svg.querySelector('#hk').setAttribute('cy', ky);
+      pan.querySelectorAll('[data-ap]').forEach(b => b.classList.toggle('on', +b.dataset.ap === (v.getHours() >= 12 ? 1 : 0)));
+      if (full) { hI.value = h12(v); mI.value = pad2(v.getMinutes()); }
+      chips();
+    };
+    const pick = e => {
+      const r = svg.getBoundingClientRect(), dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2;
+      let a = Math.atan2(dx, -dy); if (a < 0) a += 2 * Math.PI;
+      const mins = Math.round(a / (2 * Math.PI) * 720) % 720, pm = v.getHours() >= 12;
+      v = new Date(v.getFullYear(), v.getMonth(), v.getDate(), Math.floor(mins / 60) + (pm ? 12 : 0), mins % 60); hands(true);
+    };
+    let drag = false;
+    svg.onpointerdown = e => { drag = true; svg.setPointerCapture(e.pointerId); pick(e); vibrate(8); };
+    svg.onpointermove = e => drag && pick(e);
+    svg.onpointerup = svg.onpointercancel = () => drag = false;
+    pan.querySelectorAll('[data-ap]').forEach(b => b.onclick = () => {
+      const h = v.getHours() % 12 + (+b.dataset.ap ? 12 : 0); v = new Date(v.getFullYear(), v.getMonth(), v.getDate(), h, v.getMinutes()); hands(true);
+    });
+    const typed = () => {
+      let h = parseInt(hI.value, 10), m = parseInt(mI.value, 10); if (!isFinite(h) || h < 1 || h > 12) return; if (!isFinite(m) || m < 0 || m > 59) m = 0;
+      const pm = v.getHours() >= 12; v = new Date(v.getFullYear(), v.getMonth(), v.getDate(), (h % 12) + (pm ? 12 : 0), m); hands(false);
+    };
+    [hI, mI].forEach(el => {
+      el.oninput = typed; el.onfocus = () => { sheetCard.classList.add('typing'); el.select(); };
+      el.onblur = () => { setTimeout(() => sheetCard.classList.remove('typing'), 60); hands(true); };
+    });
+    hI.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); mI.focus(); } };
+    mI.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); mI.blur(); } };
+    hands(true);
+  };
+  const show = p => { open = open === p ? '' : p; if (open === 'd') { vm = new Date(v.getFullYear(), v.getMonth(), 1); calPane(); } else if (open === 't') clockPane(); else pan.innerHTML = ''; chips(); };
+  cD.onclick = () => show('d'); cT.onclick = () => show('t');
+  chips();
+}
+// 인슐린 주사기 그림: 눈금 한 칸(1U)이 주사기 전체에 비해 얼마나 작은지
+const SYRINGE = (() => {
+  const n = 40, x0 = 34, x1 = 254, dx = (x1 - x0) / n;
+  let tk = '';
+  for (let i = 0; i <= n; i++) { const x = x0 + i * dx, big = i % 10 === 0, mid = i % 5 === 0;
+    tk += `<line x1="${x}" x2="${x}" y1="12" y2="${big ? 24 : mid ? 21 : 18}" stroke="var(--mute)" stroke-width="${big ? 1.4 : .8}"/>` + (big ? `<text x="${x}" y="9" font-size="8" text-anchor="middle" fill="var(--mute)">${i}</text>` : ''); }
+  return `<div class="syr"><svg viewBox="0 0 300 46">
+    <line x1="4" x2="34" y1="22" y2="22" stroke="var(--mute)" stroke-width="1.6"/>
+    <rect x="${x0}" y="12" width="${x1 - x0}" height="20" rx="3" fill="var(--card)" stroke="var(--mute)" stroke-width="1.4"/>
+    <rect x="${x0}" y="12" width="${dx}" height="20" fill="#E9694A"/>
+    ${tk}
+    <rect x="${x1}" y="14" width="6" height="16" fill="var(--mute)" opacity=".5"/>
+    <line x1="${x1 + 6}" x2="292" y1="22" y2="22" stroke="var(--mute)" stroke-width="5" stroke-linecap="round"/>
+    <path d="M${x0 + dx / 2} 34 l0 6" stroke="#E9694A" stroke-width="1.6"/>
+  </svg><div class="syr-t"><b style="color:#E9694A">■ 1U</b> = 눈금 한 칸 · 아주 적은 양이에요 <small>(40U 주사기 예시)</small></div></div>`;
+})();
+
 // ---- 혈당 그래프 (시간 축 · 하루/이틀/일주일 · 정상 범위 · 밥 시간 세로 점선) ----
 const GV = { end: 0 };   // 기록 화면에서 ‹ › 로 옮긴 끝 시각 (0 = 자동)
-const GSPAN = [[1, '하루'], [2, '이틀'], [7, '일주일']];
+const GSPAN = [[1, '하루'], [2, '이틀'], [7, '일주일'], [30, '한달']];
 const gluRef = () => D.pet.cat ? [71, 159] : [74, 143];   // 정상 범위 (mg/dL)
 const preTag = t => t === '밥 먹기 전' || t === '인슐린 전', postTag = t => t === '밥 먹은 뒤';
 function gluWindow(big) {
@@ -1078,7 +1186,7 @@ function gluWindow(big) {
   return [end - S * day, end];
 }
 function gluChart(from, to, big) {
-  const rs = logs('glu').filter(r => r.t >= from && r.t <= to), meals = logs('meal').filter(r => r.t >= from && r.t <= to);
+  const inW = r => r.t >= from && r.t <= to, rs = logs('glu').filter(inW), meals = logs('meal').filter(inW), inss = logs('ins').filter(inW);
   const [lo, hi] = gluRef(), W = 320, H = big ? 190 : 96, L = big ? 30 : 6, Rr = W - 8, T = 14, B = H - (big ? 22 : 6);
   const vs = rs.map(r => r.v), a = Math.min(40, ...vs.map(v => v - 15)), b = Math.max(300, ...vs.map(v => v + 25));
   const x = t => L + (Rr - L) * (t - from) / (to - from), y = v => B - (B - T) * (v - a) / (b - a);
@@ -1087,8 +1195,9 @@ function gluChart(from, to, big) {
   let ticks = '';
   if (big) {
     const step = S <= 1 ? 6 : S <= 2 ? 12 : 24, d0 = new Date(from); d0.setMinutes(0, 0, 0);
+    const skip = d => S > 7 && (d.getHours() || d.getDate() % 5);
     for (let t = d0.getTime(); t <= to; t += 36e5) {
-      const d = new Date(t), h = d.getHours(); if (t < from || h % step) continue;
+      const d = new Date(t), h = d.getHours(); if (t < from || h % step || skip(d)) continue;
       const lb = h === 0 ? `${d.getMonth() + 1}/${d.getDate()}` : `${h}시`;
       ticks += `<line x1="${x(t)}" x2="${x(t)}" y1="${B}" y2="${B + 3}" stroke="var(--line)"/><text x="${x(t)}" y="${H - 6}" font-size="10" fill="var(--mute)" text-anchor="middle" font-weight="${h ? 400 : 700}">${lb}</text>`;
     }
@@ -1101,9 +1210,10 @@ function gluChart(from, to, big) {
     ${big ? `<text x="${L - 4}" y="${y(hi) + 4}" font-size="10" fill="#2E9E6B" text-anchor="end">${hi}</text><text x="${L - 4}" y="${y(lo) + 4}" font-size="10" fill="#2E9E6B" text-anchor="end">${lo}</text>
       <line x1="${L}" x2="${Rr}" y1="${B}" y2="${B}" stroke="var(--line)"/>` : ''}
     ${ticks}
-    ${meals.map(m => `<line x1="${x(m.t)}" x2="${x(m.t)}" y1="${T}" y2="${B}" stroke="#B08D6E" stroke-width="1.4" stroke-dasharray="2 3"/><text x="${x(m.t)}" y="${T - 2}" font-size="10" text-anchor="middle">🍚</text>`).join('')}
+    ${(S > 7 ? [] : meals).map(m => `<line x1="${x(m.t)}" x2="${x(m.t)}" y1="${T}" y2="${B}" stroke="#B08D6E" stroke-width="1.4" stroke-dasharray="2 3"/><text x="${x(m.t)}" y="${T - 2}" font-size="10" text-anchor="middle">🍚</text>`).join('')}
+    ${(S > 7 ? [] : inss).map(m => `<line x1="${x(m.t)}" x2="${x(m.t)}" y1="${B - 9}" y2="${B}" stroke="#8B7BD8" stroke-width="2.2" stroke-linecap="round"/><text x="${x(m.t) + 2}" y="${B - 11}" font-size="10" text-anchor="middle">💉</text>`).join('')}
     ${rs.length > 1 ? `<polyline points="${pts}" fill="none" stroke="${FEATS.glu.color}" stroke-width="2" stroke-linejoin="round" opacity=".85"/>` : ''}
-    ${rs.map(r => { const cx = x(r.t).toFixed(1), cy = y(r.v).toFixed(1), c = col(r), R = big ? 5.5 : 4.5;
+    ${rs.map(r => { const cx = x(r.t).toFixed(1), cy = y(r.v).toFixed(1), c = col(r), R = (big ? 5.5 : 4.5) - (S > 7 ? 1.5 : 0);
       return preTag(r.tag) ? `<circle cx="${cx}" cy="${cy}" r="${R}" fill="var(--card)" stroke="${c}" stroke-width="2.4"/>`
         : postTag(r.tag) ? `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${c}"/>`
         : `<circle cx="${cx}" cy="${cy}" r="${R - 1.5}" fill="${c}" opacity=".55"/>`; }).join('')}
@@ -1115,7 +1225,7 @@ function gluBlock(big) {
   const rng = big ? `<div class="g-nav"><button data-gm="-1">‹</button><span>${shortWhen(from).replace(/ 오.*/, '')} ~ ${shortWhen(to).replace(/ 오.*/, '')}</span><button data-gm="1" ${GV.end ? '' : 'disabled'}>›</button></div>` : '<span></span>';
   return `<div class="g-top">${rng}<div class="gseg">${GSPAN.map(([n, l]) => `<button data-gs="${n}" class="${n === S ? 'on' : ''}">${l}</button>`).join('')}</div></div>
     ${gluChart(from, to, big)}
-    <div class="g-leg"><span><i class="o"></i>밥 먹기 전</span><span><i class="f"></i>밥 먹은 뒤</span><span><i class="m"></i>밥</span><span><i class="z"></i>정상</span></div>`;
+    <div class="g-leg"><span><i class="o"></i>밥 먹기 전</span><span><i class="f"></i>밥 먹은 뒤</span><span><i class="m"></i>밥</span><span><i class="in"></i>인슐린</span><span><i class="z"></i>정상</span></div>`;
 }
 function bindGlu(redraw, big) {
   app.querySelectorAll('[data-gs]').forEach(b => b.onclick = e => { e.stopPropagation(); D.prefs.gspan = +b.dataset.gs; save(); GV.end = 0; redraw(); });
@@ -1131,7 +1241,7 @@ function addLog(f, past, after, edit) {
   if (er) past = true;
   const tags = f === 'glu' ? ['밥 먹기 전', '밥 먹은 뒤', '인슐린 전'] : [];
   openSheet(`<h2>${er ? '✏️ ' + F.short + ' 고치기' : featIc(f) + ' ' + (past ? '지난 ' + F.short + ' 넣기' : F.name + ' 적기')}</h2>
-    ${past ? `<label class="when"><span>📅 언제 기록인가요?</span><input type="datetime-local" id="lt" value="${er ? isoLoc(er.t) : loc}" max="${loc}"></label>` : ''}
+    ${past ? dtField('lt', '언제 기록인가요?', er ? er.t : Date.now()) : ''}
     ${f === 'wt' ? `<div class="seg2" id="wm"><button data-m="0">⚖️ 혼자 재기</button><button data-m="1">🤗 안고 재기</button></div>
       <div id="hold" hidden>
         <div class="hrow"><span>함께 잰 무게</span><input id="wa" type="text" inputmode="decimal" placeholder="예: 65.4" autocomplete="off"><em>kg</em></div>
@@ -1141,6 +1251,7 @@ function addLog(f, past, after, edit) {
     <div class="numin" id="lvbox"><input id="lv" type="text" inputmode="decimal" placeholder="${F.ph}" autocomplete="off" enterkeyhint="done"><span>${F.unit}</span></div>
     ${tags.length ? `<div class="tags">${tags.map(t => `<button data-t="${t}">${t}</button>`).join('')}</div>` : ''}
     <button class="cta" id="lok">저장</button>`);
+  past && bindDt('lt');
   let tag = er && er.tag || '';
   if (er) { $('#lv').value = fmt(f, f === 'breath' ? er.bpm : er.v); sheetCard.querySelectorAll('[data-t]').forEach(x => x.classList.toggle('on', x.dataset.t === tag)); }
   sheetCard.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
@@ -1182,7 +1293,7 @@ function addLog(f, past, after, edit) {
     const v = parseFloat(inp.value.replace(',', '.'));
     const hold = f === 'wt' && !$('#hold').hidden;
     if (!isFinite(v) || v <= 0) { toast(hold ? '두 무게를 적어주세요' : '숫자를 적어주세요'); return (hold ? $('#wa') : inp).focus(); }
-    const t = (past && new Date($('#lt').value).getTime()) || Date.now();
+    const t = Math.min(Date.now(), (past && new Date($('#lt').value).getTime()) || Date.now());
     if (er) { if (f === 'breath') er.bpm = Math.round(v); else { er.v = v; er.tag = tag; } er.t = t; (f === 'breath' ? D.recs : logs(f)).sort((a, b) => a.t - b.t); }
     else if (f === 'breath') { D.recs.push({ t, bpm: Math.round(v), s: 60, st: 'sleep', m: 'manual' }); D.recs.sort((a, b) => a.t - b.t); }
     else { logs(f).push({ t, v, tag }); logs(f).sort((a, b) => a.t - b.t); }
