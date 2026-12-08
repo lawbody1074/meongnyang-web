@@ -131,6 +131,7 @@ function home() {
   </div>`;
   Exam.bind();
   $('#go').onclick = () => f === 'breath' ? go('measure') : addLog(f);
+  $('#past') && ($('#past').onclick = () => addLog(f, true));
   if ($('#lastCard a')) $('#lastCard').onclick = () => f === 'breath' ? go('records') : go('logs', f);
   $('#alarm') && ($('#alarm').onclick = () => alarmSheet(f));
   $('#who').onclick = () => petUnset() ? petEdit(0) : petPicker();
@@ -929,22 +930,24 @@ function logHome(f) {
         ${miniChart(f, rs.slice(-14))}`
       : `<div style="font-size:17px;font-weight:700">아직 기록이 없어요</div><div class="mute">아래 단추로 적어보세요</div>`}
     </div>
+    <button class="pastbtn" id="past">🕘 지난 ${F.short} 넣기</button>
     <button class="cta" id="go">${featIc(f)} ${F.short} 적기</button>`;
 }
 
-function addLog(f) {
+function addLog(f, past) {
   const F = FEATS[f], now = new Date(), loc = new Date(now - now.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
   const tags = f === 'glu' ? ['밥 먹기 전', '밥 먹은 뒤', '인슐린 전'] : [];
-  openSheet(`<h2>${featIc(f)} ${F.name} 적기</h2>
+  openSheet(`<h2>${featIc(f)} ${past ? '지난 ' + F.short + ' 넣기' : F.name + ' 적기'}</h2>
     ${f === 'wt' ? `<div class="seg2" id="wm"><button data-m="0">⚖️ 혼자 재기</button><button data-m="1">🤗 안고 재기</button></div>
       <div id="hold" hidden>
         <div class="hrow"><span>함께 잰 무게</span><input id="wa" type="text" inputmode="decimal" placeholder="예: 65.4" autocomplete="off"><em>kg</em></div>
-        <div class="hrow ghost" id="gb"><span>− 보호자 무게 <i>🫧</i></span><input id="wb" type="text" inputmode="decimal" placeholder="예: 60" autocomplete="off"><em>kg</em></div>
-        <div class="hline"></div></div>` : ''}
+        <div class="hrow" id="gb"><span>보호자 무게</span><input id="wb" type="text" inputmode="decimal" placeholder="예: 60" autocomplete="off"><em>kg</em></div>
+        <div class="hline"></div>
+        <div class="hrow res"><span>아이 몸무게</span><b id="wr">–</b><em>kg</em></div></div>` : ''}
     <div class="numin" id="lvbox"><input id="lv" type="text" inputmode="decimal" placeholder="${F.ph}" autocomplete="off" enterkeyhint="done"><span>${F.unit}</span></div>
     ${tags.length ? `<div class="tags">${tags.map(t => `<button data-t="${t}">${t}</button>`).join('')}</div>` : ''}
-    <button class="cta" id="lok">저장</button>
-    <div class="after-name"><label class="lbl">언제<input type="datetime-local" id="lt" value="${loc}"></label></div>`);
+    ${past ? `<label class="lbl when">언제 기록인가요?<input type="datetime-local" id="lt" value="${loc}" max="${loc}"></label>` : ''}
+    <button class="cta" id="lok">저장</button>`);
   let tag = '';
   sheetCard.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
     tag = tag === b.dataset.t ? '' : b.dataset.t;
@@ -956,37 +959,34 @@ function addLog(f) {
   inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#lok').click(); } };
   // 몸무게: 안고 재기 = 함께 잰 무게 − 보호자 무게 (보호자 무게는 계산에만 쓰고 어디에도 저장 안 함)
   if (f === 'wt') {
-    const wa = $('#wa'), wb = $('#wb'), gb = $('#gb');
-    let fade = null;
+    const wa = $('#wa'), wb = $('#wb');
     const num = el => parseFloat(el.value.replace(',', '.'));
     const calc = () => {
       const a = num(wa), b = num(wb);
       inp.value = isFinite(a) && isFinite(b) && a > b ? String(+(a - b).toFixed(2)) : '';
-      $('#lvbox').classList.toggle('got', !!inp.value);
+      $('#wr').textContent = inp.value || '–';
     };
     const mode = m => {
       D.prefs.wtHold = m; save();
       sheetCard.querySelectorAll('#wm button').forEach(b => b.classList.toggle('on', +b.dataset.m === m));
-      $('#hold').hidden = !m; inp.readOnly = !!m; inp.placeholder = m ? '자동 계산' : F.ph;
+      $('#hold').hidden = !m; $('#lvbox').hidden = !!m;
       if (m) { inp.value = ''; setTimeout(() => wa.focus(), 50); } else setTimeout(() => inp.focus(), 50);
     };
     sheetCard.querySelectorAll('#wm button').forEach(b => b.onclick = () => mode(+b.dataset.m));
     [wa, wb].forEach(el => {
-      el.oninput = () => { calc(); gb.classList.remove('gone'); clearTimeout(fade); };
+      el.oninput = calc;
       el.onfocus = () => sheetCard.classList.add('typing');
       el.onblur = () => setTimeout(() => sheetCard.classList.remove('typing'), 60);
     });
     wa.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); wb.focus(); } };
-    wb.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); wb.blur(); } };
-    // 보호자 무게는 입력을 마치면 보글보글 사라짐 → "남지 않는다"는 걸 보여줌 (계산 결과는 그대로)
-    wb.addEventListener('blur', () => { clearTimeout(fade); if (inp.value) fade = setTimeout(() => { gb.classList.add('gone'); setTimeout(() => { wb.value = ''; }, 900); }, 700); });
+    wb.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#lok').click(); } };
     mode(D.prefs.wtHold ? 1 : 0);
   } else setTimeout(() => inp.focus(), 250);
   $('#lok').onpointerdown = e => e.preventDefault();   // 키보드 떠 있어도 한 번에 눌리게
   $('#lok').onclick = () => {
     const v = parseFloat(inp.value.replace(',', '.'));
     if (!isFinite(v) || v <= 0) { toast(f === 'wt' && D.prefs.wtHold ? '두 무게를 적어주세요' : '숫자를 적어주세요'); return (f === 'wt' && D.prefs.wtHold ? $('#wa') : inp).focus(); }
-    const t = new Date($('#lt').value).getTime() || Date.now();
+    const t = (past && new Date($('#lt').value).getTime()) || Date.now();
     logs(f).push({ t, v, tag }); logs(f).sort((a, b) => a.t - b.t); save();
     closeSheet(); vibrate(30);
     const j = judge(f, v); toast(j && j[0] ? `${fmt(f, v)}${F.unit} · ${j[1]}` : '저장했어요'); home();

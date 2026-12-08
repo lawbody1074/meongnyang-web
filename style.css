@@ -254,16 +254,10 @@ body.ime .sheet-card{padding-bottom:12px;max-height:calc(100% - var(--top) - 8px
 .hrow span{flex:1;font-weight:700;font-size:15px}
 .hrow input{width:110px;height:46px;border:1.5px solid var(--line);border-radius:12px;padding:0 10px;font:inherit;font-size:20px;font-weight:800;text-align:right;background:var(--card);color:var(--ink)}
 .hrow em{font-style:normal;color:var(--mute);font-weight:700;width:22px}
-.hrow.ghost span{color:var(--mute);font-weight:600}
-.hrow.ghost i{font-style:normal;display:inline-block;animation:bub 2.4s ease-in-out infinite}
-.hrow.ghost input{border-style:dashed;background:transparent;color:var(--mute)}
-.hrow.ghost.gone input{animation:poof .9s ease-in forwards}
-.hrow.ghost.gone i{animation:pop2 .9s ease-out forwards}
-@keyframes bub{50%{transform:translateY(-3px)}}
-@keyframes poof{to{color:transparent;filter:blur(6px);transform:translateY(-10px) scale(1.08);opacity:.2}}
-@keyframes pop2{to{transform:translateY(-14px) scale(1.6);opacity:0}}
-.hline{border-top:2px solid var(--ink);margin:4px 0 2px;opacity:.5}
-#lvbox.got{animation:glow .5s ease}
-@keyframes glow{50%{background:var(--soft)}}
-#lv[readonly]{caret-color:transparent}
-.sheet-card label.lbl{display:block;font-size:13px;color:var(--mute);font-weight:700}
+.hrow.res b{font-size:26px;font-weight:900;color:var(--navy);min-width:110px;text-align:right;padding-right:12px}
+.hline{border-top:1.5px solid var(--line);margin:4px 0 0}
+.pastbtn{align-self:flex-end;font-size:13.5px;font-weight:700;color:var(--mute);padding:6px 4px;margin-bottom:-6px}
+.when input{margin-top:6px}
+.hrow span{text-align:left}
+.sheet-card label.when{display:block!important;font-size:13.5px;color:var(--mute);font-weight:700}
+.sheet-card label.when input{display:block;width:100%;box-sizing:border-box}
