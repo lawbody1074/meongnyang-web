@@ -1155,7 +1155,7 @@ const Exam = (() => {
           <circle cx="106" cy="14" r="9" fill="#3F9A78"/><path d="M101.5 14 l3.5 3.5 l6 -7" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
           <b>심장 검사 요약이 저장돼요</b><small>그림과 설명만 (사진 X)</small></div>
       </div>
-      <div class="qrnote"><details><summary>자세히</summary>
+      <div class="qrnote"><details><summary></summary>
         <p>병원에서 선생님이 <b>멍냥체크 QR</b>을 보여줄 때 찍으면, 그날 설명 들은 <b>심장 검사 요약</b>이 아이 기록에 저장돼요.</p>
         <p>오늘 받은 모든 검사가 자동으로 오는 건 아니에요. 초음파·엑스레이 사진, 혈액검사, 진료 기록은 받을 수 없어요.</p></details></div>
       <button class="cta" id="qgo">📷 QR 찍기</button>
