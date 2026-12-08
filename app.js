@@ -291,7 +291,7 @@ function openDrawer() {
     ${Object.keys(FEATS).map(k => `<button class="dr-it main${(D.prefs.feat || 'breath') === k ? ' on' : ''}" data-feat="${k}" style="--fc:${FEATS[k].color}"><span>${featIc(k)}</span>${FEATS[k].name}</button>`).join('')}
     <div class="dr-lbl">병원</div>
     <button class="dr-it sub" id="dHos"><span>🏥</span>다니는 병원${D.hospital.name ? `<em>${esc(D.hospital.name)}</em>` : ''}</button>
-    <button class="dr-it sub" id="dQr"><span>📷</span>QR로 검사 결과 받기<em>심장 검사</em></button>
+    <button class="dr-it sub" id="dQr"><span>📷</span>QR로 심장검사 결과 받기</button>
     <button class="dr-it sub" id="dRec"><span>📤</span>기록 병원으로 보내기</button>
     <div class="dr-lbl">앱</div>
     <button class="dr-it sub" id="dSet"><span>⚙️</span>설정</button>
@@ -440,8 +440,8 @@ function recordText() {
 function sendRecords() {
   openSheet(`<h2>📤 기록 병원으로 보내기</h2>
     <div class="mute" style="margin-top:-6px">${esc(D.pet.name)}의 기록을 어떻게 보낼까요?</div>
-    <button class="pick" id="rK"><span>💬</span><b>카톡으로 보내기<small>최근 30일 기록을 글로 보내요</small></b></button>
-    <button class="pick" id="rQ"><span>📋</span><b>QR로 보여주기<small>병원 직원이 폰으로 찍어요 (최근 90일)</small></b></button>
+    <button class="pick" id="rK"><span>💬</span><b>카톡으로 보내기<small>보낼 내용부터 미리 보여드려요</small></b><i class="go">미리보기 ›</i></button>
+    <button class="pick" id="rQ"><span>📋</span><b>QR로 보여주기<small>QR이 뜨면 병원 직원이 찍어요</small></b><i class="go">QR 띄우기 ›</i></button>
     <button class="cta light" data-close>닫기</button>`);
   $('#rK').onclick = () => kakaoPreview(recordText());
   $('#rQ').onclick = showRecordQR;
@@ -451,7 +451,7 @@ async function showRecordQR() {
   const q = qrcode(0, 'L'); q.addData(url); q.make();
   const cnt = [['호흡수', x.b.length], ['체온', x.tp.length], ['몸무게', x.w.length], ['혈당', x.g.length]].filter(c => c[1]);
   openSheet(`<h2>📋 QR로 보여주기</h2>
-    <div class="mute" style="margin-top:-6px">병원 직원이 휴대폰 카메라로 찍으면 ${esc(D.pet.name)}의 기록이 열려요</div>
+    <ol class="steps"><li><span>이 화면을 <b>병원 직원</b>에게 보여줘요</span></li><li><span>직원이 폰 카메라로 찍으면 <b>${esc(D.pet.name)}의 기록</b>이 열려요</span></li></ol>
     <div class="qrshow"><img src="${q.createDataURL(6, 3)}" alt="기록 QR"></div>
     <div class="mute" style="text-align:center">${cnt.length ? '최근 90일 · ' + cnt.map(c => c[0] + ' ' + c[1] + '개').join(' · ') : '아직 기록이 없어요'}</div>
     <button class="cta light" data-close>닫기</button>`);
@@ -669,7 +669,7 @@ function message(r) {
 function sendHospital(r) { kakaoPreview(message(r)); }
 // 카톡 보내기 전에: 실제로 보내질 모습(카톡 대화방 예시) + 순서 안내를 먼저 보여줌
 function kakaoPreview(text) {
-  const hn = D.hospital.name || '우리 병원', ch = D.hospital.ch;
+  const ch = D.hospital.ch, hn = (ch && D.hospital.name) || '보듬동물병원';
   const t = new Date(), hm = `${t.getHours() < 12 ? '오전' : '오후'} ${(t.getHours() % 12) || 12}:${pad2(t.getMinutes())}`;
   openSheet(`<h2>💬 카톡으로 이렇게 보내져요</h2>
     <div class="kmock"><div class="kmock-top">‹ <b>${esc(hn)}</b></div>
@@ -1119,7 +1119,7 @@ const Exam = (() => {
   }
 
   function scan() {
-    openSheet(`<h2>📷 QR로 검사 결과 받기</h2>
+    openSheet(`<h2>📷 QR로 심장검사 결과 받기</h2>
       <div class="qrhow">
         <div class="qstep"><i>1</i><svg viewBox="0 0 120 110"><rect x="0" y="0" width="120" height="110" rx="12" fill="#F3E6DC"/>
           <rect x="28" y="14" width="64" height="80" rx="4" fill="#fff" stroke="#3B2A23" stroke-width="2.5" transform="rotate(-3 60 54)"/>
