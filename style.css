@@ -261,3 +261,23 @@ body.ime .sheet-card{padding-bottom:12px;max-height:calc(100% - var(--top) - 8px
 .hrow span{text-align:left}
 .sheet-card label.when{display:block!important;font-size:13.5px;color:var(--mute);font-weight:700}
 .sheet-card label.when input{display:block;width:100%;box-sizing:border-box}
+/* 카톡 예시 */
+.kmock{border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#B2C7D9;font-size:13px}
+.kmock-top{background:#A9BFD2;padding:9px 12px;color:#1E2A36}
+.kmock-body{padding:12px 10px;max-height:190px;overflow:hidden;position:relative}
+.kmock-body::after{content:'';position:absolute;left:0;right:0;bottom:0;height:30px;background:linear-gradient(transparent,#B2C7D9)}
+.kmock-row{display:flex;justify-content:flex-end;align-items:flex-end;gap:5px}
+.kmock-t{font-size:10px;color:#4E5C69;white-space:nowrap}
+.kmock-bub{background:#FEE500;color:#1C1C1C;border-radius:12px 2px 12px 12px;padding:8px 10px;max-width:78%;line-height:1.45;font-size:12.5px;text-align:left}
+.kmock-in{display:flex;justify-content:space-between;background:#fff;padding:8px 12px;color:#999}.kmock-in i{font-style:normal;background:#FEE500;color:#3C1E1E;border-radius:6px;padding:0 8px;font-weight:700}
+.steps{margin:0;padding-left:0;list-style:none;counter-reset:s;display:flex;flex-direction:column;gap:8px;font-size:14.5px;line-height:1.45}
+.steps li{counter-increment:s;display:flex;gap:10px;align-items:flex-start}
+.steps li::before{content:counter(s);flex:none;width:22px;height:22px;border-radius:50%;background:var(--navy);color:#fff;font-weight:800;font-size:13px;display:grid;place-items:center;margin-top:1px}
+.cta.kakao{background:#FEE500;color:#3C1E1E}
+/* QR 예시 (만화) */
+.qrhow{display:flex;align-items:flex-start;gap:2px}
+.qstep{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;position:relative}
+.qstep svg{width:100%;max-width:110px;border-radius:12px}
+.qstep i{position:absolute;top:-6px;left:2px;width:22px;height:22px;border-radius:50%;background:var(--navy);color:#fff;font-style:normal;font-weight:800;font-size:13px;display:grid;place-items:center;z-index:1}
+.qstep b{font-size:12.5px;line-height:1.3;margin-top:4px}.qstep small{font-size:11px;color:var(--mute);line-height:1.3}
+.qarrow{align-self:center;margin-top:-40px;color:var(--mute);font-size:20px;font-weight:800}

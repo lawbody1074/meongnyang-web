@@ -443,12 +443,7 @@ function sendRecords() {
     <button class="pick" id="rK"><span>💬</span><b>카톡으로 보내기<small>최근 30일 기록을 글로 보내요</small></b></button>
     <button class="pick" id="rQ"><span>📋</span><b>QR로 보여주기<small>병원 직원이 폰으로 찍어요 (최근 90일)</small></b></button>
     <button class="cta light" data-close>닫기</button>`);
-  $('#rK').onclick = () => {
-    const text = recordText(), ch = D.hospital.ch; closeSheet();
-    if (A) { A.sendKakao(text, ch); toast(ch ? '문구 복사됨 · 입력창 길게 눌러 붙여넣기' : '병원 대화방을 고르면 돼요'); }
-    else if (navigator.share) navigator.share({ text }).catch(() => {});
-    else { navigator.clipboard?.writeText(text); toast('문구를 복사했어요'); }
-  };
+  $('#rK').onclick = () => kakaoPreview(recordText());
   $('#rQ').onclick = showRecordQR;
 }
 async function showRecordQR() {
@@ -671,8 +666,25 @@ function message(r) {
   return `[멍냥체크] ${D.pet.name} 수면 호흡수\n${r.bpm}회/분 (${SHORT[level(r.bpm)]})\n${when(r.t, true)} · ${r.st === 'awake' ? '깨어 있음' : '자는 중'} · ${r.s}초${r.m === 'video' ? ' 영상측정' : ''}`
     + (a > 0 ? `\n최근 7일 평균: ${a}회/분` : '');
 }
-function sendHospital(r) {
-  const text = message(r), ch = D.hospital.ch;
+function sendHospital(r) { kakaoPreview(message(r)); }
+// 카톡 보내기 전에: 실제로 보내질 모습(카톡 대화방 예시) + 순서 안내를 먼저 보여줌
+function kakaoPreview(text) {
+  const hn = D.hospital.name || '우리 병원', ch = D.hospital.ch;
+  const t = new Date(), hm = `${t.getHours() < 12 ? '오전' : '오후'} ${(t.getHours() % 12) || 12}:${pad2(t.getMinutes())}`;
+  openSheet(`<h2>💬 카톡으로 이렇게 보내져요</h2>
+    <div class="kmock"><div class="kmock-top">‹ <b>${esc(hn)}</b></div>
+      <div class="kmock-body"><div class="kmock-row"><span class="kmock-t">${hm}</span><div class="kmock-bub">${esc(text).replace(/\n/g, '<br>')}</div></div></div>
+      <div class="kmock-in"><span>메시지 입력</span><i>전송</i></div></div>
+    <ol class="steps">
+      <li><span><b>카톡 열기</b>를 누르면 ${ch ? `<b>${esc(hn)}</b> 대화방이 열려요` : '카톡이 열려요. 병원 대화방을 골라요'}</span></li>
+      <li><span>글은 이미 복사돼 있어요. 입력창을 <b>길게 눌러 붙여넣기</b></span></li>
+      <li><span><b>전송</b>을 누르면 끝!</span></li></ol>
+    <button class="cta kakao" id="kgo">💬 카톡 열기</button>
+    <button class="cta light" data-close>취소</button>`);
+  $('#kgo').onclick = () => { closeSheet(); kakaoSend(text); };
+}
+function kakaoSend(text) {
+  const ch = D.hospital.ch;
   if (A) {
     A.sendKakao(text, ch);
     toast(ch ? '문구 복사됨 · 입력창 길게 눌러 붙여넣기' : '병원 대화방을 고르면 돼요');
@@ -1106,14 +1118,44 @@ const Exam = (() => {
   }
 
   function scan() {
+    openSheet(`<h2>📷 QR로 검사 결과 받기</h2>
+      <div class="qrhow">
+        <div class="qstep"><i>1</i><svg viewBox="0 0 120 110"><rect x="0" y="0" width="120" height="110" rx="12" fill="#F3E6DC"/>
+          <rect x="28" y="14" width="64" height="80" rx="4" fill="#fff" stroke="#3B2A23" stroke-width="2.5" transform="rotate(-3 60 54)"/>
+          <rect x="44" y="9" width="32" height="10" rx="2" fill="#F6D58E" opacity=".9" transform="rotate(-3 60 14)"/>
+          <g transform="rotate(-3 60 54)"><rect x="40" y="28" width="40" height="40" fill="#fff" stroke="#3B2A23" stroke-width="2"/>
+          <rect x="44" y="32" width="10" height="10" fill="#3B2A23"/><rect x="66" y="32" width="10" height="10" fill="#3B2A23"/><rect x="44" y="54" width="10" height="10" fill="#3B2A23"/>
+          <rect x="58" y="46" width="5" height="5" fill="#3B2A23"/><rect x="66" y="56" width="5" height="5" fill="#3B2A23"/><rect x="71" y="62" width="5" height="5" fill="#3B2A23"/><rect x="58" y="60" width="5" height="5" fill="#3B2A23"/>
+          <rect x="40" y="74" width="40" height="4" rx="2" fill="#E9694A"/><rect x="46" y="82" width="28" height="3" rx="1.5" fill="#C9B4A8"/></g></svg>
+          <b>병원에서 QR을 보여줘요</b><small>진료실 화면이나 종이</small></div>
+        <div class="qarrow">›</div>
+        <div class="qstep"><i>2</i><svg viewBox="0 0 120 110"><rect x="0" y="0" width="120" height="110" rx="12" fill="#F3E6DC"/>
+          <rect x="38" y="10" width="44" height="88" rx="9" fill="#3B2A23"/><rect x="42" y="18" width="36" height="70" rx="4" fill="#1C120F"/>
+          <rect x="49" y="35" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="6 4"/>
+          <rect x="53" y="39" width="5" height="5" fill="#fff"/><rect x="62" y="39" width="5" height="5" fill="#fff"/><rect x="53" y="48" width="5" height="5" fill="#fff"/>
+          <circle cx="60" cy="78" r="5" fill="#E9694A"/><path d="M88 30 q10 -8 18 0 M90 22 q14 -12 26 2" stroke="#E9694A" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>
+          <b>앱에서 QR을 찍어요</b><small>메뉴 → QR로 검사 결과 받기</small></div>
+        <div class="qarrow">›</div>
+        <div class="qstep"><i>3</i><svg viewBox="0 0 120 110"><rect x="0" y="0" width="120" height="110" rx="12" fill="#F3E6DC"/>
+          <rect x="18" y="14" width="84" height="82" rx="10" fill="#fff" stroke="#3B2A23" stroke-width="2.5"/>
+          <rect x="28" y="22" width="40" height="5" rx="2.5" fill="#C9B4A8"/>
+          <g transform="translate(34 34)"><rect x="0" y="0" width="24" height="20" rx="6" fill="#FFF1E4" stroke="#3B2A23" stroke-width="2"/><rect x="28" y="0" width="24" height="20" rx="6" fill="#F9C9B8" stroke="#E9694A" stroke-width="2"/>
+          <rect x="0" y="24" width="24" height="20" rx="6" fill="#FFF1E4" stroke="#3B2A23" stroke-width="2"/><rect x="28" y="24" width="24" height="20" rx="6" fill="#FFF1E4" stroke="#3B2A23" stroke-width="2"/></g>
+          <circle cx="96" cy="18" r="10" fill="#3F9A78"/><path d="M91 18 l4 4 l7 -8" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>
+          <b>심장 검사 요약이 저장돼요</b><small>그림과 설명만 (사진 X)</small></div>
+      </div>
+      <div class="qrnote"><details><summary>자세히</summary>
+        <p>병원에서 선생님이 <b>멍냥체크 QR</b>을 보여줄 때 찍으면, 그날 설명 들은 <b>심장 검사 요약</b>이 아이 기록에 저장돼요.</p>
+        <p>오늘 받은 모든 검사가 자동으로 오는 건 아니에요. 초음파·엑스레이 사진, 혈액검사, 진료 기록은 받을 수 없어요.</p></details></div>
+      <button class="cta" id="qgo">📷 QR 찍기</button>
+      <button class="cta light" data-close>닫기</button>`);
+    $('#qgo').onclick = scanNow;
+  }
+  function scanNow() {
     scanCore('병원에서 보여준 QR을 비춰주세요', text => {
       const x = decode(text); if (!x) return false;
       return () => { show(x, store(x)); home(); };
-    }, `<div class="qrnote">🫀 <b>심장 검사 요약</b>(그림·설명)만 받을 수 있어요
-      <details><summary>자세히</summary>
-        <p>병원에서 선생님이 <b>멍냥체크 QR</b>을 보여줄 때 찍으면, 그날 설명 들은 <b>심장 검사 요약</b>이 아이 기록에 저장돼요.</p>
-        <p>오늘 받은 모든 검사가 자동으로 오는 건 아니에요. 초음파·엑스레이 사진, 혈액검사, 진료 기록은 받을 수 없어요.</p>
-      </details></div>`);
+    }, `<div class="qrnote">🫀 <b>심장 검사 요약</b>(그림·설명)만 받을 수 있어요</div>`);
   }
   function scanCore(title, handle, note) {
     let stream = null, stop = false, bad = '';
