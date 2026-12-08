@@ -434,8 +434,7 @@ function hospitalSet(offer) {
     : `<div class="kguide"><b>💬 병원 카톡 연결 <small class="mute">(안 해도 돼요)</small></b>
         <div class="mute" style="font-size:13px;margin:2px 0 6px">카톡에서 병원 채널을 열고 따라 해보세요</div>
         ${KSHOT}
-        <div class="kbtns"><button class="pill2" id="hm">✏️ 주소 직접 넣기</button></div>
-        <div id="hmb" hidden><input type="text" id="sHc" placeholder="pf.kakao.com/_로 시작하는 주소" autocomplete="off"><button class="cta light" id="hmok" style="height:46px;margin-top:8px">연결</button></div></div>`}
+        <div class="hmrow"><input type="text" id="sHc" placeholder="또는 카톡 주소 붙여넣기" autocomplete="off" enterkeyhint="done"><button class="pill2" id="hmok">연결</button></div></div>`}
     <div id="hoffer"></div>
     <button class="cta" id="sOk">저장</button>`);
   const reopen = () => { draw(); bind(); };
@@ -471,7 +470,7 @@ function hospitalSet(offer) {
     };
     inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } };
     const x = $('#hx'); if (x) x.onclick = () => { ch = ''; asked = ''; D.hospital = { name: '', ch: '' }; save(); reopen(); $('#sHn').focus(); };
-    const hm = $('#hm'); if (hm) hm.onclick = () => { $('#hmb').hidden = false; $('#sHc').focus(); };
+    const hc = $('#sHc'); if (hc) hc.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#hmok').click(); } };
     const hmok = $('#hmok'); if (hmok) hmok.onclick = () => {
       const v = $('#sHc').value.trim(), id = chOf(v) || (/^_[A-Za-z0-9]+$/.test(v) ? v : '');
       if (!id) return toast('pf.kakao.com/_ 로 시작하는 주소를 넣어주세요');
