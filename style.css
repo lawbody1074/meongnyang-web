@@ -309,3 +309,31 @@ button.dr-head i{font-style:normal;font-size:12px;color:var(--mute)}
 .mcal-g b.sel{background:var(--soft);border-radius:8px}
 .mcal-g b.sel .cr path{stroke-width:2.6;opacity:1}
 .selday{margin-top:8px;font-size:13.5px;font-weight:800;color:var(--navy)}
+/* 인슐린·밥 두 칸 */
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card.duo-b{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;text-align:left;padding:12px 14px;color:var(--ink)}
+.duo-b .bell{grid-row:1/3;font-size:24px}
+.duo-b b{font-size:15.5px}
+.duo-b small{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 혈당 그래프 */
+.g-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}
+.gseg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:2px}
+.gseg button{font-size:12px;font-weight:700;color:var(--mute);padding:4px 9px;border-radius:8px}
+.gseg button.on{background:var(--card);color:var(--navy);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.g-nav{display:flex;align-items:center;gap:4px;font-size:13px;font-weight:700;color:var(--ink)}
+.g-nav button{width:28px;height:28px;font-size:18px;color:var(--mute)}
+.g-nav button:disabled{opacity:.25}
+.g-leg{display:flex;gap:12px;justify-content:center;font-size:11px;color:var(--mute);margin-top:2px;flex-wrap:wrap}
+.g-leg span{display:flex;align-items:center;gap:4px}
+.g-leg i{display:inline-block;width:9px;height:9px;border-radius:50%}
+.g-leg i.o{border:2px solid #2E9E6B;width:7px;height:7px}
+.g-leg i.f{background:#2E9E6B}
+.g-leg i.m{width:0;height:12px;border-radius:0;border-left:1.5px dashed #B08D6E}
+.g-leg i.z{width:14px;height:8px;border-radius:2px;background:rgba(46,158,107,.15);border-top:1px dashed #2E9E6B;border-bottom:1px dashed #2E9E6B}
+/* 기록 고치기 */
+.shd{display:flex;align-items:center;justify-content:space-between}
+.shd h2{margin:0}
+.pen{width:40px;height:40px;border-radius:12px;background:var(--soft);font-size:18px;display:grid;place-items:center}
+.need{color:#D9822B;font-weight:700}
+.need-box{background:#FFF3E0;color:#B4651A;border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600;text-align:center;line-height:1.5}
+body.dark .need-box{background:#3A2A18;color:#F0B070}

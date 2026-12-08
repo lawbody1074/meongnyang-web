@@ -134,7 +134,7 @@ function home() {
   Exam.bind();
   $('#go').onclick = () => f === 'breath' ? go('measure') : addLog(f);
   $('#past') && ($('#past').onclick = () => addLog(f, true));
-  $('#ins') && ($('#ins').onclick = () => insLog());
+  bindDuo(); bindGlu(home);
   const rl = $('#lastCard .lbl a'); if (rl) rl.onclick = () => f === 'breath' ? go('records') : go('logs', f);
   bindCal();
   $('#alarm') && ($('#alarm').onclick = () => alarmSheet(f));
@@ -471,7 +471,8 @@ async function packRecords() {
     tp: L('temp').slice(-15).map(r => [ago(r.t), Math.round(r.v * 10)]),
     w: L('wt').slice(-15).map(r => [ago(r.t), Math.round(r.v * 100)]),
     g: L('glu').slice(-40).map(r => [ago(r.t), Math.round(r.v), tagI[r.tag] || 0]),
-    i: L('ins').slice(-30).map(r => [ago(r.t), Math.round((r.v || 0) * 100)]) };
+    i: L('ins').slice(-30).map(r => [ago(r.t), Math.round((r.v || 0) * 100)]),
+    m: L('meal').slice(-30).map(r => ago(r.t)) };
   let txt = JSON.stringify(x), mark = 'j';
   if (window.CompressionStream) {
     const z = new Uint8Array(await new Response(new Blob([txt]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
@@ -492,12 +493,14 @@ function recordText() {
       + rows.slice(-10).reverse().map(r => `${d(r.t)}  ${val(r)}${tag(r) ? ' ' + tag(r) : ''}`).join('\n') + (rows.length > 10 ? '\n…' : '') + '\n';
   };
   const ins = () => { const rows = (p.logs?.ins || []).filter(r => r.t >= from); if (!rows.length) return '';
-    return `\n■ 인슐린 ${rows.length}번\n` + rows.slice(-10).reverse().map(r => `${d(r.t)}  💉${r.v ? ' ' + String(+(+r.v).toFixed(2)) + '단위' : ''}`).join('\n') + (rows.length > 10 ? '\n…' : '') + '\n'; };
+    return `\n■ 인슐린 주사 ${rows.length}번\n` + rows.slice(-10).reverse().map(r => `${d(r.t)}  💉${r.v ? ' ' + String(+(+r.v).toFixed(2)) + 'U' : ''}`).join('\n') + (rows.length > 10 ? '\n…' : '') + '\n'; };
+  const meal = () => { const rows = (p.logs?.meal || []).filter(r => r.t >= from); if (!rows.length) return '';
+    return `\n■ 밥 먹은 시간 ${rows.length}번\n` + rows.slice(-10).reverse().map(r => `${d(r.t)}  🍚`).join('\n') + (rows.length > 10 ? '\n…' : '') + '\n'; };
   const body = part('수면 호흡수', '회/분', p.recs, r => r.bpm, r => r.st === 'awake' ? '깨어 있음' : '')
     + part('체온', '°C', p.logs?.temp || [], r => r.v, () => '')
     + part('몸무게', 'kg', p.logs?.wt || [], r => r.v, () => '')
     + part('혈당', 'mg/dL', p.logs?.glu || [], r => r.v, r => r.tag || '')
-    + ins();
+    + ins() + meal();
   return `[멍냥체크] ${p.name} (${p.cat ? '고양이' : '강아지'}) 최근 30일 기록\n` + (body || '\n최근 30일 기록이 없어요\n');
 }
 function sendRecords() {
@@ -936,12 +939,13 @@ function records(opt) {
   $('#more') && ($('#more').onclick = () => records({ all: !more }));
   app.querySelectorAll('.rec').forEach(row => row.onclick = () => {
     const r = D.recs[+row.dataset.i];
-    openSheet(`<h2>${when(r.t, true)}</h2>
+    openSheet(`<div class="shd"><h2>${when(r.t, true)}</h2><button class="pen" id="re" aria-label="고치기">✏️</button></div>
       <div class="res" style="background:${BG[level(r.bpm)]}"><div class="n" style="color:${COL[level(r.bpm)]};font-size:56px">${r.bpm}</div>
       <div class="s" style="color:${COL[level(r.bpm)]}">회/분 · ${SHORT[level(r.bpm)]}</div></div>
       <button class="cta kakao" id="rs">💬 ${esc(D.hospital.name || '병원')}에 보내기</button>
       <button class="cta light" id="rd">지우기</button>`);
     $('#rs').onclick = () => sendHospital(r);
+    $('#re').onclick = () => addLog('breath', true, () => records(opt), +row.dataset.i);
     $('#rd').onclick = () => { D.recs.splice(+row.dataset.i, 1); save(); closeSheet(); records(opt); };
   });
 }
@@ -971,7 +975,7 @@ const FEATS = {
 const ALARM_FEATS = ['breath', 'glu'];
 const featIc = (f, cls = 'fic') => f === 'breath' ? IC_SLEEP : `<span class="${cls}">${FEATS[f].ic}</span>`;
 const logs = f => { const p = D.pet; p.logs = p.logs || {}; return (p.logs[f] = p.logs[f] || []); };
-function setFeat(f) { CAL.sel = ''; CAL.m = null; D.prefs.feat = FEATS[f] ? f : 'breath'; save(); paintFeat(); }
+function setFeat(f) { CAL.sel = ''; CAL.m = null; GV.end = 0; D.prefs.feat = FEATS[f] ? f : 'breath'; save(); paintFeat(); }
 function paintFeat() { document.body.style.setProperty('--navy', FEATS[D.prefs.feat || 'breath'].color); }
 // 상태: [단계 0 좋음 / 1 주의 / 2 위험, 짧은 말, 할 일]
 function judge(f, v) {
@@ -1006,7 +1010,7 @@ function logHome(f) {
           ${miniCal(rs.map(x => x.t), F.color)}</div>
         ${j && j[2] ? `<div class="advice" style="color:${COL[j[0]]}">${j[2]}</div>` : ''}
         ${selLine(rs, x => fmt(f, x.v), ' ' + F.unit)}
-        ${miniChart(f, chartWindow(rs))}` : `<div class="big"><span class="n" style="color:${j ? COL[j[0]] : 'var(--ink)'}">${fmt(f, r.v)}</span><span class="u">${F.unit}</span>
+        ${gluBlock(false)}` : `<div class="big"><span class="n" style="color:${j ? COL[j[0]] : 'var(--ink)'}">${fmt(f, r.v)}</span><span class="u">${F.unit}</span>
           ${j ? `<span class="chip" style="color:${COL[j[0]]};background:${BG[j[0]]}">${j[1]}</span>` : ''}
           ${diff !== null && Math.abs(diff) >= .005 ? `<span class="chip">${diff > 0 ? '▲' : '▼'} ${fmt(f, Math.abs(diff))}${F.unit}</span>` : ''}</div>
         <div class="mute" style="margin-top:6px">${when(r.t)}${r.tag ? ' · ' + esc(r.tag) : ''}</div>
@@ -1016,40 +1020,118 @@ function logHome(f) {
     </div>
     <button class="pastbtn" id="past">🕘 지난 ${F.short} 넣기</button>
     <button class="cta" id="go">${featIc(f)} ${F.short} 적기</button>
-    ${f === 'glu' ? insCard() : ''}`;
+    ${f === 'glu' ? duoCards() : ''}`;
 }
 
-// ---- 인슐린 놓은 시간 ----
-const insDesc = r => when(r.t) + (r.v ? ' · ' + fmtU(r.v) + '단위' : '');
+// ---- 인슐린 주사 · 밥 시간 ----
 const fmtU = v => String(+(+v).toFixed(2));
-function insCard() {
-  const r = logs('ins').at(-1);
-  return `<button class="card alarm ins" id="ins"><span class="bell">💉</span><span class="al-t"><b>인슐린 적기</b>
-    <small class="mute">${r ? '마지막 ' + insDesc(r) : '놓은 시간을 적어두세요'}</small></span><i>＋</i></button>`;
+const isoLoc = t => { const d = new Date(t); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); };
+const shortWhen = t => { const d = new Date(t), h = d.getHours(); return `${d.getMonth() + 1}/${d.getDate()} ${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${pad2(d.getMinutes())}`; };
+function duoCards() {
+  const i = logs('ins').at(-1), m = logs('meal').at(-1);
+  return `<div class="duo">
+    <button class="card duo-b" id="ins"><span class="bell">💉</span><b>인슐린 적기</b><small class="mute">${i ? shortWhen(i.t) + (i.v ? ' · ' + fmtU(i.v) + 'U' : '') : '주사한 시간'}</small></button>
+    <button class="card duo-b" id="meal"><span class="bell">🍚</span><b>밥 적기</b><small class="mute">${m ? shortWhen(m.t) : '먹은 시간'}</small></button></div>`;
 }
-function insLog(after) {
-  const now = new Date(), loc = new Date(now - now.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
-  openSheet(`<h2>💉 인슐린 적기</h2>
-    <label class="when"><span>🕘 언제 놨나요?</span><input type="datetime-local" id="it" value="${loc}" max="${loc}"></label>
-    <div class="numin"><input id="iu" type="text" inputmode="decimal" placeholder="예: 2 (안 적어도 돼요)" autocomplete="off" enterkeyhint="done"><span>단위</span></div>
+function bindDuo(after) {
+  $('#ins') && ($('#ins').onclick = () => insLog(after));
+  $('#meal') && ($('#meal').onclick = () => mealLog(after));
+}
+function timeSheet(kind, after, idx) {   // kind: 'ins' | 'meal'
+  const L = logs(kind), r = idx != null ? L[idx] : null, now = isoLoc(Date.now());
+  const ins = kind === 'ins';
+  openSheet(`<h2>${r ? '✏️ ' : ''}${ins ? '💉 인슐린' : '🍚 밥'} ${r ? '고치기' : '적기'}</h2>
+    <label class="when"><span>🕘 ${ins ? '언제 주사했나요?' : '언제 먹었나요?'}</span><input type="datetime-local" id="it" value="${r ? isoLoc(r.t) : now}" max="${now}"></label>
+    ${ins ? `<div class="numin"><input id="iu" type="text" inputmode="decimal" placeholder="예: 2 (안 적어도 돼요)" autocomplete="off" enterkeyhint="done" value="${r && r.v ? fmtU(r.v) : ''}"><span>U</span></div>` : ''}
     <button class="cta" id="iok">저장</button>`);
   const iu = $('#iu');
-  iu.onfocus = () => sheetCard.classList.add('typing');
-  iu.onblur = () => setTimeout(() => sheetCard.classList.remove('typing'), 60);
-  iu.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#iok').click(); } };
+  if (iu) {
+    iu.onfocus = () => sheetCard.classList.add('typing');
+    iu.onblur = () => setTimeout(() => sheetCard.classList.remove('typing'), 60);
+    iu.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#iok').click(); } };
+  }
   $('#iok').onpointerdown = e => e.preventDefault();
   $('#iok').onclick = () => {
-    const u = parseFloat(iu.value.replace(',', '.')), t = new Date($('#it').value).getTime() || Date.now();
-    logs('ins').push({ t, v: isFinite(u) && u > 0 ? u : 0 }); logs('ins').sort((a, b) => a.t - b.t); save();
+    const t = new Date($('#it').value).getTime() || Date.now(), o = { t };
+    if (ins) { const u = parseFloat(iu.value.replace(',', '.')); o.v = isFinite(u) && u > 0 ? u : 0; }
+    if (r) L[idx] = o; else L.push(o);
+    L.sort((a, b) => a.t - b.t); save();
     closeSheet(); vibrate(30); toast('저장했어요'); (after || home)();
   };
 }
+const insLog = (after, i) => timeSheet('ins', after, i);
+const mealLog = (after, i) => timeSheet('meal', after, i);
 
-function addLog(f, past, after) {
-  const F = FEATS[f], now = new Date(), loc = new Date(now - now.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
+// ---- 혈당 그래프 (시간 축 · 하루/이틀/일주일 · 정상 범위 · 밥 시간 세로 점선) ----
+const GV = { end: 0 };   // 기록 화면에서 ‹ › 로 옮긴 끝 시각 (0 = 자동)
+const GSPAN = [[1, '하루'], [2, '이틀'], [7, '일주일']];
+const gluRef = () => D.pet.cat ? [71, 159] : [74, 143];   // 정상 범위 (mg/dL)
+const preTag = t => t === '밥 먹기 전' || t === '인슐린 전', postTag = t => t === '밥 먹은 뒤';
+function gluWindow(big) {
+  const S = D.prefs.gspan || 1, day = 864e5, rs = logs('glu');
+  if (!big && CAL.sel) {   // 달력에서 고른 날
+    const [y, m, d] = CAL.sel.split('-').map(Number), e = new Date(y, m - 1, d + 1).getTime();
+    return [e - S * day, e];
+  }
+  let end = big && GV.end ? GV.end : Date.now();
+  if (!(big && GV.end)) { const last = rs.at(-1); if (last && last.t < end - S * day) end = last.t + 2 * 36e5; }
+  return [end - S * day, end];
+}
+function gluChart(from, to, big) {
+  const rs = logs('glu').filter(r => r.t >= from && r.t <= to), meals = logs('meal').filter(r => r.t >= from && r.t <= to);
+  const [lo, hi] = gluRef(), W = 320, H = big ? 190 : 96, L = big ? 30 : 6, Rr = W - 8, T = 14, B = H - (big ? 22 : 6);
+  const vs = rs.map(r => r.v), a = Math.min(40, ...vs.map(v => v - 15)), b = Math.max(300, ...vs.map(v => v + 25));
+  const x = t => L + (Rr - L) * (t - from) / (to - from), y = v => B - (B - T) * (v - a) / (b - a);
+  const col = r => COL[judge('glu', r.v)[0]], S = (to - from) / 864e5;
+  // 시간 눈금
+  let ticks = '';
+  if (big) {
+    const step = S <= 1 ? 6 : S <= 2 ? 12 : 24, d0 = new Date(from); d0.setMinutes(0, 0, 0);
+    for (let t = d0.getTime(); t <= to; t += 36e5) {
+      const d = new Date(t), h = d.getHours(); if (t < from || h % step) continue;
+      const lb = h === 0 ? `${d.getMonth() + 1}/${d.getDate()}` : `${h}시`;
+      ticks += `<line x1="${x(t)}" x2="${x(t)}" y1="${B}" y2="${B + 3}" stroke="var(--line)"/><text x="${x(t)}" y="${H - 6}" font-size="10" fill="var(--mute)" text-anchor="middle" font-weight="${h ? 400 : 700}">${lb}</text>`;
+    }
+  }
+  const pts = rs.map(r => `${x(r.t).toFixed(1)},${y(r.v).toFixed(1)}`).join(' ');
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:${H}px;margin-top:6px">
+    <rect x="${L}" y="${y(hi)}" width="${Rr - L}" height="${y(lo) - y(hi)}" fill="#2E9E6B" opacity=".1"/>
+    <line x1="${L}" x2="${Rr}" y1="${y(hi)}" y2="${y(hi)}" stroke="#2E9E6B" stroke-dasharray="4 4" opacity=".7"/>
+    <line x1="${L}" x2="${Rr}" y1="${y(lo)}" y2="${y(lo)}" stroke="#2E9E6B" stroke-dasharray="4 4" opacity=".7"/>
+    ${big ? `<text x="${L - 4}" y="${y(hi) + 4}" font-size="10" fill="#2E9E6B" text-anchor="end">${hi}</text><text x="${L - 4}" y="${y(lo) + 4}" font-size="10" fill="#2E9E6B" text-anchor="end">${lo}</text>
+      <line x1="${L}" x2="${Rr}" y1="${B}" y2="${B}" stroke="var(--line)"/>` : ''}
+    ${ticks}
+    ${meals.map(m => `<line x1="${x(m.t)}" x2="${x(m.t)}" y1="${T}" y2="${B}" stroke="#B08D6E" stroke-width="1.4" stroke-dasharray="2 3"/><text x="${x(m.t)}" y="${T - 2}" font-size="10" text-anchor="middle">🍚</text>`).join('')}
+    ${rs.length > 1 ? `<polyline points="${pts}" fill="none" stroke="${FEATS.glu.color}" stroke-width="2" stroke-linejoin="round" opacity=".85"/>` : ''}
+    ${rs.map(r => { const cx = x(r.t).toFixed(1), cy = y(r.v).toFixed(1), c = col(r), R = big ? 5.5 : 4.5;
+      return preTag(r.tag) ? `<circle cx="${cx}" cy="${cy}" r="${R}" fill="var(--card)" stroke="${c}" stroke-width="2.4"/>`
+        : postTag(r.tag) ? `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${c}"/>`
+        : `<circle cx="${cx}" cy="${cy}" r="${R - 1.5}" fill="${c}" opacity=".55"/>`; }).join('')}
+    ${rs.length ? '' : `<text x="${(L + Rr) / 2}" y="${(T + B) / 2 + 4}" font-size="12" fill="var(--mute)" text-anchor="middle">이 기간엔 혈당 기록이 없어요</text>`}
+  </svg>`;
+}
+function gluBlock(big) {
+  const [from, to] = gluWindow(big), S = D.prefs.gspan || 1;
+  const rng = big ? `<div class="g-nav"><button data-gm="-1">‹</button><span>${shortWhen(from).replace(/ 오.*/, '')} ~ ${shortWhen(to).replace(/ 오.*/, '')}</span><button data-gm="1" ${GV.end ? '' : 'disabled'}>›</button></div>` : '<span></span>';
+  return `<div class="g-top">${rng}<div class="gseg">${GSPAN.map(([n, l]) => `<button data-gs="${n}" class="${n === S ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+    ${gluChart(from, to, big)}
+    <div class="g-leg"><span><i class="o"></i>밥 먹기 전</span><span><i class="f"></i>밥 먹은 뒤</span><span><i class="m"></i>밥</span><span><i class="z"></i>정상</span></div>`;
+}
+function bindGlu(redraw, big) {
+  app.querySelectorAll('[data-gs]').forEach(b => b.onclick = e => { e.stopPropagation(); D.prefs.gspan = +b.dataset.gs; save(); GV.end = 0; redraw(); });
+  app.querySelectorAll('[data-gm]').forEach(b => b.onclick = e => {
+    e.stopPropagation(); const [from, to] = gluWindow(true), S = to - from;
+    GV.end = to + S * +b.dataset.gm; if (GV.end >= Date.now()) GV.end = 0; redraw();
+  });
+}
+
+function addLog(f, past, after, edit) {
+  const F = FEATS[f], loc = isoLoc(Date.now());
+  const er = edit == null ? null : f === 'breath' ? D.recs[edit] : logs(f)[edit];
+  if (er) past = true;
   const tags = f === 'glu' ? ['밥 먹기 전', '밥 먹은 뒤', '인슐린 전'] : [];
-  openSheet(`<h2>${featIc(f)} ${past ? '지난 ' + F.short + ' 넣기' : F.name + ' 적기'}</h2>
-    ${past ? `<label class="when"><span>📅 언제 기록인가요?</span><input type="datetime-local" id="lt" value="${loc}" max="${loc}"></label>` : ''}
+  openSheet(`<h2>${er ? '✏️ ' + F.short + ' 고치기' : featIc(f) + ' ' + (past ? '지난 ' + F.short + ' 넣기' : F.name + ' 적기')}</h2>
+    ${past ? `<label class="when"><span>📅 언제 기록인가요?</span><input type="datetime-local" id="lt" value="${er ? isoLoc(er.t) : loc}" max="${loc}"></label>` : ''}
     ${f === 'wt' ? `<div class="seg2" id="wm"><button data-m="0">⚖️ 혼자 재기</button><button data-m="1">🤗 안고 재기</button></div>
       <div id="hold" hidden>
         <div class="hrow"><span>함께 잰 무게</span><input id="wa" type="text" inputmode="decimal" placeholder="예: 65.4" autocomplete="off"><em>kg</em></div>
@@ -1059,7 +1141,8 @@ function addLog(f, past, after) {
     <div class="numin" id="lvbox"><input id="lv" type="text" inputmode="decimal" placeholder="${F.ph}" autocomplete="off" enterkeyhint="done"><span>${F.unit}</span></div>
     ${tags.length ? `<div class="tags">${tags.map(t => `<button data-t="${t}">${t}</button>`).join('')}</div>` : ''}
     <button class="cta" id="lok">저장</button>`);
-  let tag = '';
+  let tag = er && er.tag || '';
+  if (er) { $('#lv').value = fmt(f, f === 'breath' ? er.bpm : er.v); sheetCard.querySelectorAll('[data-t]').forEach(x => x.classList.toggle('on', x.dataset.t === tag)); }
   sheetCard.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
     tag = tag === b.dataset.t ? '' : b.dataset.t;
     sheetCard.querySelectorAll('[data-t]').forEach(x => x.classList.toggle('on', x.dataset.t === tag));
@@ -1077,8 +1160,8 @@ function addLog(f, past, after) {
       inp.value = isFinite(a) && isFinite(b) && a > b ? String(+(a - b).toFixed(2)) : '';
       $('#wr').textContent = inp.value || '–';
     };
-    const mode = m => {
-      D.prefs.wtHold = m; save();
+    const mode = (m, keep) => {
+      if (!keep) { D.prefs.wtHold = m; save(); }
       sheetCard.querySelectorAll('#wm button').forEach(b => b.classList.toggle('on', +b.dataset.m === m));
       $('#hold').hidden = !m; $('#lvbox').hidden = !!m;
       if (past) return;
@@ -1092,14 +1175,16 @@ function addLog(f, past, after) {
     });
     wa.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); wb.focus(); } };
     wb.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#lok').click(); } };
-    mode(D.prefs.wtHold ? 1 : 0);
+    er ? mode(0, true) : mode(D.prefs.wtHold ? 1 : 0);
   } else if (!past) setTimeout(() => inp.focus(), 250);
   $('#lok').onpointerdown = e => e.preventDefault();   // 키보드 떠 있어도 한 번에 눌리게
   $('#lok').onclick = () => {
     const v = parseFloat(inp.value.replace(',', '.'));
-    if (!isFinite(v) || v <= 0) { toast(f === 'wt' && D.prefs.wtHold ? '두 무게를 적어주세요' : '숫자를 적어주세요'); return (f === 'wt' && D.prefs.wtHold ? $('#wa') : inp).focus(); }
+    const hold = f === 'wt' && !$('#hold').hidden;
+    if (!isFinite(v) || v <= 0) { toast(hold ? '두 무게를 적어주세요' : '숫자를 적어주세요'); return (hold ? $('#wa') : inp).focus(); }
     const t = (past && new Date($('#lt').value).getTime()) || Date.now();
-    if (f === 'breath') { D.recs.push({ t, bpm: Math.round(v), s: 60, st: 'sleep', m: 'manual' }); D.recs.sort((a, b) => a.t - b.t); }
+    if (er) { if (f === 'breath') er.bpm = Math.round(v); else { er.v = v; er.tag = tag; } er.t = t; (f === 'breath' ? D.recs : logs(f)).sort((a, b) => a.t - b.t); }
+    else if (f === 'breath') { D.recs.push({ t, bpm: Math.round(v), s: 60, st: 'sleep', m: 'manual' }); D.recs.sort((a, b) => a.t - b.t); }
     else { logs(f).push({ t, v, tag }); logs(f).sort((a, b) => a.t - b.t); }
     save(); closeSheet(); vibrate(30);
     const j = judge(f, v); toast(j && j[0] ? `${fmt(f, v)}${F.unit} · ${j[1]}` : '저장했어요'); (after || home)();
@@ -1108,34 +1193,41 @@ function addLog(f, past, after) {
 
 function logRecords(f) {
   cur = 'logs';
-  const F = FEATS[f], rs = logs(f), ins = f === 'glu' ? logs('ins') : [];
-  const all = rs.map((r, i) => ({ r, i, k: 'v' })).concat(ins.map((r, i) => ({ r, i, k: 'ins' }))).sort((a, b) => b.r.t - a.r.t);
+  const F = FEATS[f], rs = logs(f), glu = f === 'glu', ins = glu ? logs('ins') : [], meal = glu ? logs('meal') : [];
+  const all = rs.map((r, i) => ({ r, i, k: 'v' })).concat(ins.map((r, i) => ({ r, i, k: 'ins' })), meal.map((r, i) => ({ r, i, k: 'meal' }))).sort((a, b) => b.r.t - a.r.t);
   const again = () => logRecords(f);
+  const row = ({ r, i, k }) => {
+    if (k === 'ins') return `<div class="rec" data-k="ins" data-i="${i}"><i style="background:#8B7BD8"></i><span>${when(r.t)} <small class="mute">💉 인슐린</small></span><b style="color:#8B7BD8">${r.v ? fmtU(r.v) + 'U' : '💉'}</b></div>`;
+    if (k === 'meal') return `<div class="rec" data-k="meal" data-i="${i}"><i style="background:#B08D6E"></i><span>${when(r.t)} <small class="mute">🍚 밥</small></span><b style="color:#B08D6E">🍚</b></div>`;
+    const j = judge(f, r.v);
+    return `<div class="rec" data-i="${i}"><i style="background:${j ? COL[j[0]] : F.color}"></i>
+      <span>${when(r.t)}${r.tag ? ` <small class="mute">${esc(r.tag)}</small>` : glu ? ' <small class="need">밥 전·후?</small>' : ''}</span><b style="color:${j ? COL[j[0]] : 'var(--ink)'}">${fmt(f, r.v)}</b></div>`;
+  };
   app.innerHTML = `
   <div class="bar"><button class="ib" id="back">‹</button><h1>${F.name} 기록</h1></div>
   <div class="body">
-    ${all.length ? `${rs.length ? `<div class="card">${miniChart(f, rs.slice(-30), 170, true)}</div>` : ''}
-    <div class="card">${all.slice(0, 150).map(({ r, i, k }) => { if (k === 'ins') return `<div class="rec" data-k="ins" data-i="${i}"><i style="background:#8B7BD8"></i>
-        <span>${when(r.t)} <small class="mute">💉 인슐린</small></span><b style="color:#8B7BD8">${r.v ? fmtU(r.v) + '단위' : '💉'}</b></div>`;
-      const j = judge(f, r.v);
-      return `<div class="rec" data-i="${i}"><i style="background:${j ? COL[j[0]] : F.color}"></i>
-        <span>${when(r.t)}${r.tag ? ` <small class="mute">${esc(r.tag)}</small>` : ''}</span><b style="color:${j ? COL[j[0]] : 'var(--ink)'}">${fmt(f, r.v)}</b></div>`; }).join('')}</div>
-    <div class="mute" style="text-align:center">기록을 누르면 지울 수 있어요</div>`
+    ${glu ? `<div class="card">${gluBlock(true)}</div>` : rs.length ? `<div class="card">${miniChart(f, rs.slice(-30), 170, true)}</div>` : ''}
+    ${all.length ? `<div class="card">${all.slice(0, 150).map(row).join('')}</div>
+    <div class="mute" style="text-align:center">기록을 누르면 고치거나 지울 수 있어요</div>`
     : `<div class="card"><div style="font-size:17px;font-weight:700">아직 기록이 없어요</div></div>`}
     <button class="pastbtn" id="past">🕘 지난 ${F.short} 넣기</button>
     <button class="cta" id="go">${featIc(f)} ${F.short} 적기</button>
-    ${f === 'glu' ? insCard() : ''}
+    ${glu ? duoCards() : ''}
   </div>`;
   $('#back').onclick = () => history.back();
   $('#go').onclick = () => addLog(f, false, again);
   $('#past').onclick = () => addLog(f, true, again);
-  $('#ins') && ($('#ins').onclick = () => insLog(again));
-  app.querySelectorAll('.rec').forEach(row => row.onclick = () => {
-    const i = +row.dataset.i, isI = row.dataset.k === 'ins', list = isI ? ins : rs, r = list[i];
-    openSheet(isI ? `<h2>${when(r.t, true)}</h2><div class="res"><div class="n" style="font-size:52px">💉</div><div class="s">인슐린${r.v ? ' · ' + fmtU(r.v) + '단위' : ''}</div></div>
-      <button class="cta light" id="rd">지우기</button>`
-      : `<h2>${when(r.t, true)}</h2><div class="res"><div class="n" style="font-size:52px">${fmt(f, r.v)}</div><div class="s">${F.unit}${r.tag ? ' · ' + esc(r.tag) : ''}</div></div>
+  bindDuo(again); bindGlu(again);
+  app.querySelectorAll('.rec').forEach(el => el.onclick = () => {
+    const i = +el.dataset.i, k = el.dataset.k, list = k === 'ins' ? ins : k === 'meal' ? meal : rs, r = list[i];
+    const big = k === 'ins' ? `<div class="n" style="font-size:52px">💉</div><div class="s">인슐린 주사${r.v ? ' · ' + fmtU(r.v) + 'U' : ''}</div>`
+      : k === 'meal' ? `<div class="n" style="font-size:52px">🍚</div><div class="s">밥 먹은 시간</div>`
+      : `<div class="n" style="font-size:52px">${fmt(f, r.v)}</div><div class="s">${F.unit}${r.tag ? ' · ' + esc(r.tag) : ''}</div>`;
+    openSheet(`<div class="shd"><h2>${when(r.t, true)}</h2><button class="pen" id="re" aria-label="고치기">✏️</button></div>
+      <div class="res">${big}</div>
+      ${glu && !k && !r.tag ? `<div class="need-box">밥 먹기 전인지 뒤인지 아직 몰라요.<br>✏️ 를 눌러 정해주세요</div>` : ''}
       <button class="cta light" id="rd">지우기</button>`);
+    $('#re').onclick = () => k === 'ins' ? insLog(again, i) : k === 'meal' ? mealLog(again, i) : addLog(f, true, again, i);
     $('#rd').onclick = () => { list.splice(i, 1); save(); closeSheet(); again(); };
   });
 }

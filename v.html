@@ -43,14 +43,15 @@
     ['체온', '°C', (x.tp || []).map(a => [a[0], (a[1] / 10).toFixed(1), ''])],
     ['몸무게', 'kg', (x.w || []).map(a => [a[0], (a[1] / 100).toString(), ''])],
     ['혈당', 'mg/dL', (x.g || []).map(a => [a[0], a[1], TAG[a[2]] || ''])],
-    ['인슐린', '단위', (x.i || []).map(a => [a[0], a[1] ? a[1] / 100 : '–', '💉'])],
+    ['인슐린 주사', 'U', (x.i || []).map(a => [a[0], a[1] ? a[1] / 100 : '–', '💉'])],
+    ['밥 먹은 시간', '', (x.m || []).map(a => [a, '🍚', ''])],
   ].filter(s => s[2].length);
   const made = T(0);
   let text = `[멍냥체크 기록] ${x.n} (${x.c ? '고양이' : '강아지'})${x.h ? ' · ' + x.h : ''}\n만든 시각 ${made.getFullYear()}-${p2(made.getMonth() + 1)}-${p2(made.getDate())} ${p2(made.getHours())}:${p2(made.getMinutes())}\n`;
   const html = sec.map(([name, unit, rows]) => {
     const vs = rows.map(r => +r[1]), avg = vs.reduce((a, b) => a + b, 0) / vs.length;
-    const sum = name === '인슐린' ? `${rows.length}번 놓음` : `${rows.length}개 · 최근 ${rows.at(-1)[1]}${unit} · 평균 ${avg.toFixed(unit === 'kg' ? 2 : unit === '°C' ? 1 : 0)} · 최저 ${Math.min(...vs)} · 최고 ${Math.max(...vs)}`;
-    text += `\n■ ${name} (${unit}) ${sum}\n` + rows.slice().reverse().map(r => `${ds(T(r[0]))}  ${r[1]}${r[2] ? ' ' + r[2] : ''}`).join('\n') + '\n';
+    const sum = name === '인슐린 주사' ? `${rows.length}번 주사` : name === '밥 먹은 시간' ? `${rows.length}번` : `${rows.length}개 · 최근 ${rows.at(-1)[1]}${unit} · 평균 ${avg.toFixed(unit === 'kg' ? 2 : unit === '°C' ? 1 : 0)} · 최저 ${Math.min(...vs)} · 최고 ${Math.max(...vs)}`;
+    text += `\n■ ${name}${unit ? ` (${unit})` : ""} ${sum}\n` + rows.slice().reverse().map(r => `${ds(T(r[0]))}  ${r[1]}${r[2] ? ' ' + r[2] : ''}`).join('\n') + '\n';
     return `<div class="card"><h2>${name} <span class="sum">${unit}</span></h2><div class="sum">${sum}</div>
       <table>${rows.slice().reverse().map(r => `<tr><td>${ds(T(r[0]))}${r[2] ? `<span class="tag">${r[2]}</span>` : ''}</td><td>${r[1]}</td></tr>`).join('')}</table></div>`;
   }).join('');
