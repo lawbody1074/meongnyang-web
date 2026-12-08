@@ -371,3 +371,17 @@ body.dark .need-box{background:#3A2A18;color:#F0B070}
 .syr svg{width:100%;height:auto;display:block}
 .syr-t{font-size:12px;color:var(--mute);text-align:center}
 .syr-t small{font-size:10.5px;opacity:.8}
+/* 심장검사 메뉴 */
+.ic-ht{width:24px;height:30px;display:block}
+.bar .mode .ic-ht{width:20px;height:25px}
+.dr-it.main span .ic-ht{width:22px;height:28px}
+.cta .fic .ic-ht{width:20px;height:25px}
+.ht-empty{display:flex;align-items:center;gap:14px;padding:6px 0}
+.ht-empty .ic-ht{width:52px;height:66px;flex:none}
+.ht-empty b{font-size:16px}
+button.rec.exr{width:100%;text-align:left;color:var(--ink);background:none}
+button.rec.exr b{color:var(--navy);font-size:14px}
+/* 병원에서 잰 몸무게 */
+.hosp{color:#2F6FB0;font-weight:700}
+.hosp-l{margin-top:6px;color:#2F6FB0;font-weight:700;font-size:14px}
+.g-leg i.hq{border-radius:2px;border:2px solid #2F6FB0;width:7px;height:7px;background:#fff}

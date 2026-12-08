@@ -28,6 +28,7 @@
   <label>환자 이름<input id="n" value="콩이"></label>
   <label>병원<input id="h" value="보듬 동물병원"></label>
   <label>날짜<input id="d" type="date"></label>
+  <label>몸무게 (kg)<input id="w" value="5.2" inputmode="decimal"></label>
   <label>한 줄 요약<input id="s" value="좌심방이 조금 커졌어요. 6개월 뒤 다시 봐요."></label>
   <div id="ms"></div>
   <button id="go">📱 앱으로 보내기</button>
@@ -49,6 +50,7 @@
   document.getElementById('go').onclick = () => {
     document.querySelectorAll('[data-i]').forEach(e => M[e.dataset.i][1] = +e.value);
     const x = { v: 1, d: d.value, h: h.value, n: n.value, s: s.value, m: M };
+    if (+w.value > 0) x.w = +w.value;
     const url = 'https://lawbody1074.github.io/meongnyang-web/#r=' + b64u(JSON.stringify(x));
     const q = qrcode(0, 'M'); q.addData(url); q.make();
     img.src = q.createDataURL(8, 2); sz.textContent = url.length + '글자';

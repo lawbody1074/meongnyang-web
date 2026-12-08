@@ -110,14 +110,15 @@ window.__mncBack = () => {
 // ================= 첫 화면 =================
 function home() {
   cur = 'home';
+  if (!MENU.includes(D.prefs.feat || 'breath')) D.prefs.feat = 'breath';
   const f = D.prefs.feat || 'breath'; paintFeat();
   const r = last(), a = avg7();
   app.innerHTML = `
   <div class="bar"><button class="ib" id="menu" aria-label="메뉴">☰</button>
-    <span class="mode" title="${FEATS[f].name}">${f === 'breath' ? '<img src="ic-sleep.png" alt="">' : FEATS[f].ic}</span><b class="mname">${FEATS[f].short}</b><span style="flex:1"></span>
+    <span class="mode" title="${FEATS[f].name}">${f === 'breath' ? '<img src="ic-sleep.png" alt="">' : f === 'heart' ? IC_HEART : FEATS[f].ic}</span><b class="mname">${FEATS[f].short}</b><span style="flex:1"></span>
     <button class="who" id="who">${avatar(D.pet, 34)}<b>${esc(D.pet.name)}</b><i>▾</i></button></div>
   <div class="body">
-    ${f !== 'breath' ? logHome(f) : `<div class="card" id="lastCard">
+    ${f === 'heart' ? heartHome() : f !== 'breath' ? logHome(f) : `<div class="card" id="lastCard">
       <div class="lbl">최근 수면 호흡수 ${r ? '<a>기록 ›</a>' : ''}</div>
       ${r ? `<div class="toprow"><div class="info"><div class="big"><span class="n" style="color:${COL[level(r.bpm)]}">${r.bpm}</span><span class="u">회/분</span></div>
         <span class="chip" style="color:${COL[level(r.bpm)]};background:${BG[level(r.bpm)]}">${SHORT[level(r.bpm)]}</span>
@@ -129,10 +130,11 @@ function home() {
     </div>
     <button class="cta" id="go">${IC_SLEEP} 호흡수 재기</button>`}
     ${ALARM_FEATS.includes(f) ? alarmCard(f) : ''}
-    ${Exam.card()}
+    ${f === 'heart' ? '' : Exam.card()}
   </div>`;
   Exam.bind();
-  $('#go').onclick = () => f === 'breath' ? go('measure') : addLog(f);
+  $('#go').onclick = () => f === 'breath' ? go('measure') : f === 'heart' ? Exam.scan() : addLog(f);
+  app.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => Exam.show(D.exams[+b.dataset.ex], false));
   $('#past') && ($('#past').onclick = () => addLog(f, true));
   bindDuo(); bindGlu(home);
   const rl = $('#lastCard .lbl a'); if (rl) rl.onclick = () => f === 'breath' ? go('records') : go('logs', f);
@@ -346,7 +348,7 @@ function openDrawer() {
   drawer.innerHTML = `<div class="dr-bg" data-dclose></div><nav class="dr">
     <button class="dr-head" id="dPet">${avatar(D.pet, 44)}<b>${esc(D.pet.name)}</b><i>▾</i></button>
     <div class="dr-lbl">기능</div>
-    ${Object.keys(FEATS).map(k => `<button class="dr-it main${(D.prefs.feat || 'breath') === k ? ' on' : ''}" data-feat="${k}" style="--fc:${FEATS[k].color}"><span>${featIc(k)}</span>${FEATS[k].name}</button>`).join('')}
+    ${MENU.map(k => `<button class="dr-it main${(D.prefs.feat || 'breath') === k ? ' on' : ''}" data-feat="${k}" style="--fc:${FEATS[k].color}"><span>${featIc(k)}</span>${FEATS[k].name}</button>`).join('')}
     <div class="dr-lbl">병원</div>
     <button class="dr-it sub" id="dHos"><span>🏥</span>다니는 병원${D.hospital.name ? `<em>${esc(D.hospital.name)}</em>` : ''}</button>
     <button class="dr-it sub" id="dQr"><span>📷</span>QR로 심장검사 결과 받기</button>
@@ -498,7 +500,7 @@ function recordText() {
     return `\n■ 밥 먹은 시간 ${rows.length}번\n` + rows.slice(-10).reverse().map(r => `${d(r.t)}  🍚`).join('\n') + (rows.length > 10 ? '\n…' : '') + '\n'; };
   const body = part('수면 호흡수', '회/분', p.recs, r => r.bpm, r => r.st === 'awake' ? '깨어 있음' : '')
     + part('체온', '°C', p.logs?.temp || [], r => r.v, () => '')
-    + part('몸무게', 'kg', p.logs?.wt || [], r => r.v, () => '')
+    + part('몸무게', 'kg', p.logs?.wt || [], r => r.v, r => r.src === 'hosp' ? '(병원)' : '')
     + part('혈당', 'mg/dL', p.logs?.glu || [], r => r.v, r => r.tag || '')
     + ins() + meal();
   return `[멍냥체크] ${p.name} (${p.cat ? '고양이' : '강아지'}) 최근 30일 기록\n` + (body || '\n최근 30일 기록이 없어요\n');
@@ -971,11 +973,18 @@ const FEATS = {
   temp: { name: '체온', short: '체온', ic: '🌡️', unit: '°C', color: '#DA8423', dec: 1, ph: '예: 38.6' },
   wt: { name: '몸무게', short: '몸무게', ic: '⚖️', unit: 'kg', color: '#3F9A78', dec: 2, ph: '예: 5.4' },
   glu: { name: '혈당', short: '혈당', ic: '🩸', unit: 'mg/dL', color: '#D2476E', dec: 0, ph: '예: 180' },
+  heart: { name: '심장검사', short: '심장검사', ic: '', color: '#C8463D' },
 };
+const MENU = ['breath', 'wt', 'glu', 'heart'];   // 메뉴에 보이는 기능 (체온은 숨김 · 기록은 그대로 둠)
+const IC_HEART = `<svg class="ic-ht" viewBox="2 4 100 132" stroke="#2A1C18" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M46 34 v-16 q0 -6 6 -6 h4 q6 0 6 6 v12" fill="#7EC8F2"/><path d="M64 32 v-12 q0 -8 9 -8 q9 0 9 8 v14" fill="#F25C5C"/>
+  <path d="M50 34 c-22 -8 -44 6 -44 34 c0 30 26 50 42 62 c4 3 8 3 12 0 c18 -14 40 -34 38 -64 c-2 -26 -26 -38 -48 -32 z" fill="#F25C5C"/>
+  <path d="M44 40 c-18 0 -30 12 -30 30 c0 16 10 30 22 40 c-6 -14 -10 -26 -8 -40 c2 -14 8 -24 16 -30 z" fill="#F7908A" stroke="none"/>
+  <path d="M50 34 c-22 -8 -44 6 -44 34 c0 30 26 50 42 62 c4 3 8 3 12 0 c18 -14 40 -34 38 -64 c-2 -26 -26 -38 -48 -32 z" fill="none"/></svg>`;
 const ALARM_FEATS = ['breath', 'glu'];
-const featIc = (f, cls = 'fic') => f === 'breath' ? IC_SLEEP : `<span class="${cls}">${FEATS[f].ic}</span>`;
+const featIc = (f, cls = 'fic') => f === 'breath' ? IC_SLEEP : f === 'heart' ? `<span class="${cls}">${IC_HEART}</span>` : `<span class="${cls}">${FEATS[f].ic}</span>`;
 const logs = f => { const p = D.pet; p.logs = p.logs || {}; return (p.logs[f] = p.logs[f] || []); };
-function setFeat(f) { CAL.sel = ''; CAL.m = null; GV.end = 0; D.prefs.feat = FEATS[f] ? f : 'breath'; save(); paintFeat(); }
+function setFeat(f) { CAL.sel = ''; CAL.m = null; GV.end = 0; D.prefs.feat = MENU.includes(f) ? f : 'breath'; save(); paintFeat(); }
 function paintFeat() { document.body.style.setProperty('--navy', FEATS[D.prefs.feat || 'breath'].color); }
 // 상태: [단계 0 좋음 / 1 주의 / 2 위험, 짧은 말, 할 일]
 function judge(f, v) {
@@ -996,7 +1005,11 @@ function miniChart(f, rs, H = 46, big) {
     ${big ? `<text x="2" y="${y(hi) + 4}" font-size="11" fill="var(--mute)">${fmt(f, hi)}</text><text x="2" y="${y(lo) + 4}" font-size="11" fill="var(--mute)">${fmt(f, lo)}</text>` : ''}
     <polyline points="${rs.map((r, i) => x(i).toFixed(1) + ',' + y(r.v).toFixed(1)).join(' ')}" fill="none" stroke="${FEATS[f].color}" stroke-width="2.2" stroke-linejoin="round"/>
     ${rs.map((r, i) => { const on = !big && CAL.sel && dkey(r.t) === CAL.sel, cx = x(i).toFixed(1), cy = y(r.v).toFixed(1);
-      return `${on ? `<circle cx="${cx}" cy="${cy}" r="8" fill="${FEATS[f].color}" opacity=".2"/>` : ''}<circle cx="${cx}" cy="${cy}" r="${big ? 4.5 : on ? 5 : 3.2}" fill="${col(r)}" ${on ? 'stroke="#fff" stroke-width="1.5"' : !big && CAL.sel ? 'opacity=".45"' : ''}/>`; }).join('')}</svg>`;
+      const rr = big ? 4.5 : on ? 5 : 3.2, op = on ? 'stroke="#fff" stroke-width="1.5"' : !big && CAL.sel ? 'opacity=".45"' : '';
+      return `${on ? `<circle cx="${cx}" cy="${cy}" r="8" fill="${FEATS[f].color}" opacity=".2"/>` : ''}${r.src === 'hosp'
+        ? `<rect x="${cx - rr - 1}" y="${cy - rr - 1}" width="${2 * rr + 2}" height="${2 * rr + 2}" rx="1.5" fill="#fff" stroke="#2F6FB0" stroke-width="2.2"/>`
+        : `<circle cx="${cx}" cy="${cy}" r="${rr}" fill="${col(r)}" ${op}/>`}`; }).join('')}</svg>
+    ${f === 'wt' && rs.some(r => r.src === 'hosp') ? '<div class="g-leg"><span><i class="f" style="background:#3F9A78"></i>집에서 잰 것</span><span><i class="hq"></i>병원에서 잰 것</span></div>' : ''}`;
 }
 
 function logHome(f) {
@@ -1013,7 +1026,7 @@ function logHome(f) {
         ${gluBlock(false)}` : `<div class="big"><span class="n" style="color:${j ? COL[j[0]] : 'var(--ink)'}">${fmt(f, r.v)}</span><span class="u">${F.unit}</span>
           ${j ? `<span class="chip" style="color:${COL[j[0]]};background:${BG[j[0]]}">${j[1]}</span>` : ''}
           ${diff !== null && Math.abs(diff) >= .005 ? `<span class="chip">${diff > 0 ? '▲' : '▼'} ${fmt(f, Math.abs(diff))}${F.unit}</span>` : ''}</div>
-        <div class="mute" style="margin-top:6px">${when(r.t)}${r.tag ? ' · ' + esc(r.tag) : ''}</div>
+        <div class="mute" style="margin-top:6px">${when(r.t)}${r.src === 'hosp' ? ' · 🏥 병원에서 잼' : ''}${r.tag ? ' · ' + esc(r.tag) : ''}</div>
         ${j && j[2] ? `<div class="advice" style="color:${COL[j[0]]}">${j[2]}</div>` : ''}
         ${miniChart(f, rs.slice(-14))}`)
       : `<div style="font-size:17px;font-weight:700">아직 기록이 없어요</div><div class="mute">아래 단추로 적어보세요</div>`}
@@ -1021,6 +1034,17 @@ function logHome(f) {
     <button class="pastbtn" id="past">🕘 지난 ${F.short} 넣기</button>
     <button class="cta" id="go">${featIc(f)} ${F.short} 적기</button>
     ${f === 'glu' ? duoCards() : ''}`;
+}
+
+// ---- 심장검사 (병원 QR 결과가 모이는 곳 · 지금은 자리만) ----
+function heartHome() {
+  const ex = (D.exams || []).map((e, i) => ({ e, i })).reverse();
+  return `<div class="card" id="lastCard">
+      <div class="lbl">심장검사 결과</div>
+      ${ex.length ? ex.map(({ e, i }) => `<button class="rec exr" data-ex="${i}"><i style="background:#C8463D"></i><span>${esc(e.d)}${e.h ? ` <small class="mute">${esc(e.h)}</small>` : ''}</span><b>보기 ›</b></button>`).join('')
+        : `<div class="ht-empty">${IC_HEART}<div><b>아직 받은 결과가 없어요</b><div class="mute">병원에서 심장검사 후 QR을 찍으면<br>여기에 모여요</div></div></div>`}
+    </div>
+    <button class="cta" id="go">📷 QR로 결과 받기</button>`;
 }
 
 // ---- 인슐린 주사 · 밥 시간 ----
@@ -1049,6 +1073,7 @@ function timeSheet(kind, after, idx) {   // kind: 'ins' | 'meal'
     iu.onfocus = () => sheetCard.classList.add('typing');
     iu.onblur = () => setTimeout(() => sheetCard.classList.remove('typing'), 60);
     iu.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#iok').click(); } };
+    const sy = () => syrFill(parseFloat(iu.value.replace(',', '.'))); iu.addEventListener('input', sy); sy();
   }
   $('#iok').onpointerdown = e => e.preventDefault();
   $('#iok').onclick = () => {
@@ -1153,22 +1178,31 @@ function bindDt(id) {
   cD.onclick = () => show('d'); cT.onclick = () => show('t');
   chips();
 }
-// 인슐린 주사기 그림: 눈금 한 칸(1U)이 주사기 전체에 비해 얼마나 작은지
+// 인슐린 주사기 그림: 적은 U만큼 약이 차고 밀대가 따라 움직임 (비어 있으면 1U 예시)
+const SYR = { n: 40, x0: 34, x1: 254 };
 const SYRINGE = (() => {
-  const n = 40, x0 = 34, x1 = 254, dx = (x1 - x0) / n;
+  const { n, x0, x1 } = SYR, dx = (x1 - x0) / n;
   let tk = '';
   for (let i = 0; i <= n; i++) { const x = x0 + i * dx, big = i % 10 === 0, mid = i % 5 === 0;
     tk += `<line x1="${x}" x2="${x}" y1="12" y2="${big ? 24 : mid ? 21 : 18}" stroke="var(--mute)" stroke-width="${big ? 1.4 : .8}"/>` + (big ? `<text x="${x}" y="9" font-size="8" text-anchor="middle" fill="var(--mute)">${i}</text>` : ''); }
   return `<div class="syr"><svg viewBox="0 0 300 46">
     <line x1="4" x2="34" y1="22" y2="22" stroke="var(--mute)" stroke-width="1.6"/>
     <rect x="${x0}" y="12" width="${x1 - x0}" height="20" rx="3" fill="var(--card)" stroke="var(--mute)" stroke-width="1.4"/>
-    <rect x="${x0}" y="12" width="${dx}" height="20" fill="#E9694A"/>
+    <rect id="syf" x="${x0}" y="12.7" width="${dx}" height="18.6" fill="#E9694A" opacity=".85" style="transition:width .25s"/>
     ${tk}
-    <rect x="${x1}" y="14" width="6" height="16" fill="var(--mute)" opacity=".5"/>
-    <line x1="${x1 + 6}" x2="292" y1="22" y2="22" stroke="var(--mute)" stroke-width="5" stroke-linecap="round"/>
-    <path d="M${x0 + dx / 2} 34 l0 6" stroke="#E9694A" stroke-width="1.6"/>
-  </svg><div class="syr-t"><b style="color:#E9694A">■ 1U</b> = 눈금 한 칸 · 아주 적은 양이에요 <small>(40U 주사기 예시)</small></div></div>`;
+    <g id="syp" style="transition:transform .25s"><rect x="${x0 + dx}" y="13" width="5" height="18" rx="1" fill="#5B4740"/>
+      <line x1="${x0 + dx + 5}" x2="${x1 + 40}" y1="22" y2="22" stroke="#8C7167" stroke-width="4"/><rect x="${x1 + 40}" y="13" width="4" height="18" rx="1.5" fill="#8C7167"/></g>
+    <rect x="${x1}" y="10" width="3" height="24" rx="1" fill="var(--mute)"/>
+  </svg><div class="syr-t" id="syt"></div></div>`;
 })();
+function syrFill(u) {
+  const { n, x0, x1 } = SYR, dx = (x1 - x0) / n, f = $('#syf'), pl = $('#syp'), t = $('#syt'); if (!f) return;
+  const ok = isFinite(u) && u > 0, v = ok ? Math.min(u, n) : 1;
+  f.setAttribute('width', dx * v); pl.style.transform = `translateX(${dx * (v - 1)}px)`;
+  t.innerHTML = !ok ? `<b style="color:#E9694A">■ 1U</b> = 눈금 한 칸 · 아주 적은 양이에요 <small>(40U 주사기 예시)</small>`
+    : u > n ? `<b style="color:#C9362B">${fmtU(u)}U</b> · 40U 주사기 한 개를 넘어요 <small>(40U 주사기 예시)</small>`
+    : `<b style="color:#E9694A">${fmtU(u)}U</b> = 눈금 ${fmtU(u)}칸 <small>(40U 주사기 예시)</small>`;
+}
 
 // ---- 혈당 그래프 (시간 축 · 하루/이틀/일주일 · 정상 범위 · 밥 시간 세로 점선) ----
 const GV = { end: 0 };   // 기록 화면에서 ‹ › 로 옮긴 끝 시각 (0 = 자동)
@@ -1311,8 +1345,8 @@ function logRecords(f) {
     if (k === 'ins') return `<div class="rec" data-k="ins" data-i="${i}"><i style="background:#8B7BD8"></i><span>${when(r.t)} <small class="mute">💉 인슐린</small></span><b style="color:#8B7BD8">${r.v ? fmtU(r.v) + 'U' : '💉'}</b></div>`;
     if (k === 'meal') return `<div class="rec" data-k="meal" data-i="${i}"><i style="background:#B08D6E"></i><span>${when(r.t)} <small class="mute">🍚 밥</small></span><b style="color:#B08D6E">🍚</b></div>`;
     const j = judge(f, r.v);
-    return `<div class="rec" data-i="${i}"><i style="background:${j ? COL[j[0]] : F.color}"></i>
-      <span>${when(r.t)}${r.tag ? ` <small class="mute">${esc(r.tag)}</small>` : glu ? ' <small class="need">밥 전·후?</small>' : ''}</span><b style="color:${j ? COL[j[0]] : 'var(--ink)'}">${fmt(f, r.v)}</b></div>`;
+    return `<div class="rec" data-i="${i}"><i style="background:${r.src === 'hosp' ? '#2F6FB0' : j ? COL[j[0]] : F.color}"></i>
+      <span>${when(r.t)}${r.src === 'hosp' ? ' <small class="hosp">🏥 병원</small>' : ''}${r.tag ? ` <small class="mute">${esc(r.tag)}</small>` : glu ? ' <small class="need">밥 전·후?</small>' : ''}</span><b style="color:${j ? COL[j[0]] : 'var(--ink)'}">${fmt(f, r.v)}</b></div>`;
   };
   app.innerHTML = `
   <div class="bar"><button class="ib" id="back">‹</button><h1>${F.name} 기록</h1></div>
@@ -1333,7 +1367,7 @@ function logRecords(f) {
     const i = +el.dataset.i, k = el.dataset.k, list = k === 'ins' ? ins : k === 'meal' ? meal : rs, r = list[i];
     const big = k === 'ins' ? `<div class="n" style="font-size:52px">💉</div><div class="s">인슐린 주사${r.v ? ' · ' + fmtU(r.v) + 'U' : ''}</div>`
       : k === 'meal' ? `<div class="n" style="font-size:52px">🍚</div><div class="s">밥 먹은 시간</div>`
-      : `<div class="n" style="font-size:52px">${fmt(f, r.v)}</div><div class="s">${F.unit}${r.tag ? ' · ' + esc(r.tag) : ''}</div>`;
+      : `<div class="n" style="font-size:52px">${fmt(f, r.v)}</div><div class="s">${F.unit}${r.tag ? ' · ' + esc(r.tag) : ''}</div>${r.src === 'hosp' ? `<div class="hosp-l">🏥 ${esc(r.h || '병원')}에서 잰 몸무게</div>` : ''}`;
     openSheet(`<div class="shd"><h2>${when(r.t, true)}</h2><button class="pen" id="re" aria-label="고치기">✏️</button></div>
       <div class="res">${big}</div>
       ${glu && !k && !r.tag ? `<div class="need-box">밥 먹기 전인지 뒤인지 아직 몰라요.<br>✏️ 를 눌러 정해주세요</div>` : ''}
@@ -1383,6 +1417,13 @@ window.__mncOpen = f => { if (FEATS[f]) { closeSheet(); closeDrawer(); setFeat(f
 // JSON: { v:1, d:'2026-12-05', h:'병원', n:'이름', s:'한 줄 요약', m:[[이름, 값, 단위, 정상최소, 정상최대, 칸(LA/LV/RA/RV)]] }
 // 사진은 절대 담지 않음
 
+// 병원 QR에 몸무게(w, kg)가 있으면 몸무게 기록에 '병원' 표시로 넣음 (같은 날·같은 값이면 한 번만)
+function addHospWeight(x) {
+  const w = parseFloat(x && x.w); if (!isFinite(w) || w <= 0) return;
+  const d = new Date((x.d || '') + 'T12:00'), t = isNaN(d) ? Date.now() : Math.min(Date.now(), d.getTime());
+  const L = logs('wt'); if (L.some(r => r.src === 'hosp' && dkey(r.t) === dkey(t) && r.v === w)) return;
+  L.push({ t, v: w, tag: '', src: 'hosp', h: x.h || '' }); L.sort((a, b) => a.t - b.t); save();
+}
 const Exam = (() => {
   const b64d = s => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/'))));
   function decode(text) {
@@ -1408,11 +1449,13 @@ const Exam = (() => {
     return `<div class="exhead"><div class="mute">${esc(x.d)} · ${esc(x.h || '')}</div>
         <div style="font-size:19px;font-weight:800">${esc(x.n || D.pet.name)} 심장 검사</div></div>
       ${heart(x)}
+      ${x.w ? `<div class="mute" style="text-align:center">🏥 병원에서 잰 몸무게 <b style="color:var(--ink)">${x.w}kg</b> · 몸무게 기록에 넣었어요</div>` : ''}
       ${x.s ? `<div class="card" style="margin:8px 0">${esc(x.s)}</div>` : ''}
       <details class="card"><summary>수치</summary>${rows}<p class="mute" style="font-size:12.5px">정상 범위를 벗어난 칸은 색으로 표시돼요. 자세한 설명은 담당 선생님께 들어주세요.</p></details>`;
   }
 
   function store(x) {
+    addHospWeight(x);
     D.exams = D.exams || [];
     const key = x.d + '|' + x.h + '|' + x.n;
     if (!D.exams.some(e => e.d + '|' + e.h + '|' + e.n === key)) { D.exams.push(x); D.exams.sort((a, b) => a.d < b.d ? -1 : 1); save(); return true; }
