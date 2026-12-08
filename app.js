@@ -462,7 +462,6 @@ function appSettings() {
   openSheet(`<h2>설정</h2>
     <div class="lbl">화면</div>${seg('theme', [['light', '☀️ 밝게'], ['dark', '🌙 어둡게'], ['auto', '📱 폰 따라']])}
     <div class="lbl">글자 크기</div>${seg('big', [[false, '보통'], [true, '크게']])}
-    <div class="mute" style="font-size:12px;text-align:center">심장 아이콘: Flaticon</div>
     <button class="cta light" data-close>닫기</button>`);
   sheetCard.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
     const k = b.dataset.k, v = b.dataset.v;
@@ -1140,7 +1139,14 @@ const Exam = (() => {
         <div class="qarrow">›</div>
         <div class="qstep"><i>3</i><svg viewBox="0 0 120 110"><rect x="0" y="0" width="120" height="110" rx="12" fill="#F3E6DC"/>
           <rect x="8" y="12" width="104" height="88" rx="8" fill="#fff" stroke="#3B2A23" stroke-width="2"/>
-          <image href="heart-icon.png" x="16" y="24" width="50" height="69"/>
+          <g transform="translate(14 25) scale(.5)" stroke="#2A1C18" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M46 34 v-16 q0 -6 6 -6 h4 q6 0 6 6 v12" fill="#7EC8F2"/>
+            <path d="M64 32 v-12 q0 -8 9 -8 q9 0 9 8 v14" fill="#F25C5C"/>
+            <path d="M50 34 c-22 -8 -44 6 -44 34 c0 30 26 50 42 62 c4 3 8 3 12 0 c18 -14 40 -34 38 -64 c-2 -26 -26 -38 -48 -32 z" fill="#F25C5C"/>
+            <path d="M44 40 c-18 0 -30 12 -30 30 c0 16 10 30 22 40 c-6 -14 -10 -26 -8 -40 c2 -14 8 -24 16 -30 z" fill="#F7908A" stroke="none"/>
+            <path d="M50 34 c-22 -8 -44 6 -44 34 c0 30 26 50 42 62 c4 3 8 3 12 0 c18 -14 40 -34 38 -64 c-2 -26 -26 -38 -48 -32 z" fill="none"/>
+            <path d="M22 60 q-2 10 2 20" fill="none" stroke="#fff" stroke-width="5"/>
+          </g>
           <g font-size="0"><circle cx="78" cy="34" r="2.6" fill="#D2352B"/><rect x="83" y="32" width="16" height="4" rx="2" fill="#C9B4A8"/><rect x="101" y="32" width="6" height="4" rx="2" fill="#D2352B"/>
           <circle cx="78" cy="46" r="2.6" fill="#E8733B"/><rect x="83" y="44" width="14" height="4" rx="2" fill="#C9B4A8"/><rect x="100" y="44" width="7" height="4" rx="2" fill="#E8733B"/>
           <circle cx="78" cy="58" r="2.6" fill="#E8733B"/><rect x="83" y="56" width="12" height="4" rx="2" fill="#C9B4A8"/><rect x="99" y="56" width="8" height="4" rx="2" fill="#E8733B"/>
