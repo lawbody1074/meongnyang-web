@@ -1,6 +1,7 @@
 :root{
   --navy:#E9694A;--navy2:#4A332C;--night:#2A1C18;--bg:#FFF5EE;--card:#fff;--line:#F1DDD2;
   --ink:#3B2A23;--mute:#8C7167;--ok:#2E9E6B;--warn:#D9822B;--bad:#C9362B;
+  --axis:#D8C6BC;--rice:#FFF3E8;
   --okbg:#E6F4EE;--warnbg:#FDF0E2;--badbg:#FBE3E1;--kakao:#FEE500;--soft:#FDEDE6;
   --top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px);
   font-family:-apple-system,"Pretendard","Noto Sans KR","Malgun Gothic",sans-serif;
@@ -165,7 +166,7 @@ input[type=text]{width:100%;height:46px;border:1px solid var(--line);border-radi
 .seg2 button{flex:1;height:42px;border-radius:11px;font-weight:700;color:var(--mute);font-size:14.5px}
 .seg2 button.on{background:var(--card);color:var(--navy);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 /* 어두운 화면 */
-body.dark{--bg:#1E1512;--card:#2A1F1B;--line:#3E2F29;--ink:#F3E6DE;--mute:#B39A8F;--soft:#40271F;
+body.dark{--axis:#5A463E;--rice:#3A2A24;--bg:#1E1512;--card:#2A1F1B;--line:#3E2F29;--ink:#F3E6DE;--mute:#B39A8F;--soft:#40271F;
   --okbg:#1F3A2E;--warnbg:#3D2B17;--badbg:#45201C;--ok:#4FC28C;--warn:#F0A04B;--bad:#F06B5E}
 body.dark,html:has(body.dark){background:#140E0C}
 body.dark .bar{background:#3A2620}

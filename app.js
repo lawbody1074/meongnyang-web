@@ -1002,8 +1002,8 @@ function chart(rs) {
     <rect x="${L}" y="${y(30)}" width="${R - L}" height="${B - y(30)}" fill="#2E9E6B" opacity=".08"/>
     <line x1="${L}" x2="${R}" y1="${y(30)}" y2="${y(30)}" stroke="#2E9E6B" stroke-dasharray="5 4"/>
     <line x1="${L}" x2="${R}" y1="${y(40)}" y2="${y(40)}" stroke="#C9362B" stroke-dasharray="5 4"/>
-    ${[0, 20, 30, 40, 60].filter(v => v <= max).map(v => `<text x="${L - 5}" y="${y(v) + 4}" font-size="10" fill="var(--mute)" text-anchor="end">${v}</text><line x1="${L - 3}" x2="${L}" y1="${y(v)}" y2="${y(v)}" stroke="var(--mute)"/>`).join('')}
-    <line x1="${L}" x2="${R}" y1="${B}" y2="${B}" stroke="var(--mute)" stroke-width="1.2"/><line x1="${L}" x2="${L}" y1="${T}" y2="${B}" stroke="var(--mute)" stroke-width="1.2"/>
+    ${[0, 20, 30, 40, 60].filter(v => v <= max).map(v => `<text x="${L - 7}" y="${y(v) + 3.5}" font-size="10" fill="var(--mute)" text-anchor="end">${v}</text><line x1="${L - 4}" x2="${L}" y1="${y(v)}" y2="${y(v)}" stroke="var(--axis)" stroke-width="1.2" stroke-linecap="round"/>`).join('')}
+    <path d="M${L} ${T} V${B - 6} Q${L} ${B} ${L + 6} ${B} H${R}" fill="none" stroke="var(--axis)" stroke-width="1.2" stroke-linecap="round"/>
     <polyline points="${rs.map((r, i) => x(i) + ',' + y(r.bpm)).join(' ')}" fill="none" stroke="#E9694A" stroke-width="2.4"/>
     ${rs.map((r, i) => `<circle cx="${x(i)}" cy="${y(r.bpm)}" r="4.5" fill="${['#2E9E6B', '#D9822B', '#C9362B'][level(r.bpm)]}"/>`).join('')}
     <text x="${x(0)}" y="${H - 5}" font-size="11" fill="#8C7167" text-anchor="middle">${when(rs[0].t).split(' ')[0]}</text>
@@ -1046,9 +1046,9 @@ function miniChart(f, rs, H = 46, big) {
   const x = i => rs.length < 2 ? W / 2 : L + (W - L - 8) * i / (rs.length - 1), y = v => B - (B - T) * (v - a) / (b - a);
   const col = r => { const j = judge(f, r.v); return j ? COL[j[0]] : FEATS[f].color; };
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:${H}px;margin-top:8px">
-    ${big ? `<text x="${L - 5}" y="${y(hi) + 4}" font-size="10" fill="var(--mute)" text-anchor="end">${fmt(f, hi)}</text><text x="${L - 5}" y="${y(lo) + 4}" font-size="10" fill="var(--mute)" text-anchor="end">${fmt(f, lo)}</text>
-      <line x1="${L - 3}" x2="${L}" y1="${y(hi)}" y2="${y(hi)}" stroke="var(--mute)"/><line x1="${L - 3}" x2="${L}" y1="${y(lo)}" y2="${y(lo)}" stroke="var(--mute)"/>
-      <line x1="${L - 4}" x2="${W - 4}" y1="${B + 6}" y2="${B + 6}" stroke="var(--mute)" stroke-width="1.2"/><line x1="${L - 4}" x2="${L - 4}" y1="${T - 4}" y2="${B + 6}" stroke="var(--mute)" stroke-width="1.2"/>
+    ${big ? `<text x="${L - 11}" y="${y(hi) + 3.5}" font-size="10" fill="var(--mute)" text-anchor="end">${fmt(f, hi)}</text><text x="${L - 11}" y="${y(lo) + 3.5}" font-size="10" fill="var(--mute)" text-anchor="end">${fmt(f, lo)}</text>
+      <line x1="${L - 8}" x2="${L - 4}" y1="${y(hi)}" y2="${y(hi)}" stroke="var(--axis)" stroke-width="1.2" stroke-linecap="round"/><line x1="${L - 8}" x2="${L - 4}" y1="${y(lo)}" y2="${y(lo)}" stroke="var(--axis)" stroke-width="1.2" stroke-linecap="round"/>
+      <path d="M${L - 4} ${T - 4} V${B} Q${L - 4} ${B + 6} ${L + 2} ${B + 6} H${W - 4}" fill="none" stroke="var(--axis)" stroke-width="1.2" stroke-linecap="round"/>
       ${rs.length ? `<text x="${x(0)}" y="${H - 2}" font-size="10" fill="var(--mute)" text-anchor="start">${shortWhen(rs[0].t).split(' ')[0]}</text><text x="${x(rs.length - 1)}" y="${H - 2}" font-size="10" fill="var(--mute)" text-anchor="end">${shortWhen(rs.at(-1).t).split(' ')[0]}</text>` : ''}` : ''}
     <polyline points="${rs.map((r, i) => x(i).toFixed(1) + ',' + y(r.v).toFixed(1)).join(' ')}" fill="none" stroke="${FEATS[f].color}" stroke-width="2.2" stroke-linejoin="round"/>
     ${rs.map((r, i) => { const on = !big && CAL.sel && dkey(r.t) === CAL.sel, cx = x(i).toFixed(1), cy = y(r.v).toFixed(1);
@@ -1323,16 +1323,23 @@ function gluWindow(big) {
   if (!(big && GV.end)) { const last = rs.at(-1); if (last && last.t < end - S * day) end = last.t + 2 * 36e5; }
   return [end - S * day, end];
 }
+// 거꾸로 세운 얇은 주사기: 바늘 끝(x, y)이 그래프 선에 닿음
+const syrIc = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${.5 * k} ${k})">
+  <line x1="0" y1="0" x2="0" y2="-7" stroke="#6E6A70" stroke-width="2"/>
+  <rect x="-3.6" y="-21" width="7.2" height="14" rx="1.6" fill="#fff" stroke="#7B66D9" stroke-width="1.4"/>
+  <rect x="-2.4" y="-14" width="4.8" height="5.5" rx=".8" fill="#7B66D9" opacity=".55"/>
+  <rect x="-5" y="-23.4" width="10" height="2.4" rx="1" fill="#7B66D9"/>
+  <rect x="-1" y="-27" width="2" height="3.6" fill="#7B66D9"/><rect x="-3.8" y="-29.2" width="7.6" height="2.4" rx="1.2" fill="#F27A1A"/></g>`;
 function gluChart(from, to, big) {
   const inW = r => r.t >= from && r.t <= to, rs = logs('glu').filter(inW), meals = logs('meal').filter(inW), inss = logs('ins').filter(inW);
-  const [lo, hi] = gluRef(), W = 320, H = big ? 250 : 150, L = big ? 34 : 28, Rr = W - 8, T = 16, B = H - (big ? 22 : 18);
+  const [lo, hi] = gluRef(), W = 320, H = big ? 260 : 150, L = big ? 34 : 28, Rr = W - 8, T = big ? 22 : 12, B = H - (big ? 22 : 18);
   const vs = rs.map(r => r.v), ystep = Math.max(300, ...vs) > 400 ? 100 : 50;
   const a = 0, b = Math.ceil(Math.max(300, ...vs.map(v => v + 20)) / ystep) * ystep;
   const x = t => L + (Rr - L) * (t - from) / (to - from), y = v => B - (B - T) * (v - a) / (b - a);
   const col = r => COL[judge('glu', r.v)[0]], S = (to - from) / 864e5;
   // 시간 눈금
   let ticks = '', fs = big ? 10 : 9;
-  for (let v = 0; v <= b; v += ystep) ticks += `<line x1="${L}" x2="${Rr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width=".6" opacity="${v ? .6 : 0}"/><line x1="${L - 3}" x2="${L}" y1="${y(v)}" y2="${y(v)}" stroke="var(--mute)"/><text x="${L - 5}" y="${y(v) + 3.5}" font-size="${fs}" fill="var(--mute)" text-anchor="end">${v}</text>`;
+  for (let v = 0; v <= b; v += ystep) ticks += `<line x1="${L}" x2="${Rr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width=".6" opacity="${v ? .6 : 0}"/><line x1="${L - 4}" x2="${L}" y1="${y(v)}" y2="${y(v)}" stroke="var(--axis)" stroke-width="1.2" stroke-linecap="round"/><text x="${L - 7}" y="${y(v) + 3.5}" font-size="${fs}" fill="var(--mute)" text-anchor="end">${v}</text>`;
   {
     const hrs = (to - from) / 36e5;
     const stepM = hrs <= 1.5 ? 15 : hrs <= 3 ? 30 : hrs <= 6 ? 60 : hrs <= 12 ? 120 : hrs <= 26 ? 360 : hrs <= 50 ? 720 : 1440;
@@ -1342,22 +1349,24 @@ function gluChart(from, to, big) {
       const d = new Date(t), h = d.getHours(), mi = d.getMinutes(), tm = h * 60 + mi;
       if (t < from || tm % stepM || (stepM >= 1440 && skip(d))) continue;
       const lb = tm === 0 ? `${d.getMonth() + 1}/${d.getDate()}` : mi ? `${h}:${pad2(mi)}` : `${h}시`;
-      ticks += `<line x1="${x(t)}" x2="${x(t)}" y1="${B}" y2="${B + 3}" stroke="var(--mute)"/><text x="${x(t)}" y="${H - 6}" font-size="${fs}" fill="var(--mute)" text-anchor="middle" font-weight="${tm ? 400 : 700}">${lb}</text>`;
+      ticks += `<line x1="${x(t)}" x2="${x(t)}" y1="${B}" y2="${B + 4}" stroke="var(--axis)" stroke-width="1.2" stroke-linecap="round"/><text x="${x(t)}" y="${H - 6}" font-size="${fs}" fill="var(--mute)" text-anchor="middle" font-weight="${tm ? 400 : 700}">${lb}</text>`;
     }
   }
   const pts = rs.map(r => `${x(r.t).toFixed(1)},${y(r.v).toFixed(1)}`).join(' ');
+  const lineY = t => { if (!rs.length) return (T + B) / 2; if (t <= rs[0].t) return y(rs[0].v); if (t >= rs.at(-1).t) return y(rs.at(-1).v);
+    for (let i = 0; i < rs.length - 1; i++) if (t >= rs[i].t && t <= rs[i + 1].t) { const q = (t - rs[i].t) / (rs[i + 1].t - rs[i].t || 1); return y(rs[i].v + q * (rs[i + 1].v - rs[i].v)); } return B; };
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:${H}px;margin-top:6px">
     <rect x="${L}" y="${y(hi)}" width="${Rr - L}" height="${y(lo) - y(hi)}" fill="#2E9E6B" opacity=".1"/>
     <line x1="${L}" x2="${Rr}" y1="${y(hi)}" y2="${y(hi)}" stroke="#2E9E6B" stroke-dasharray="4 4" opacity=".7"/>
     <line x1="${L}" x2="${Rr}" y1="${y(lo)}" y2="${y(lo)}" stroke="#2E9E6B" stroke-dasharray="4 4" opacity=".7"/>
     ${big ? `<text x="${Rr - 2}" y="${y(hi) - 3}" font-size="9" fill="#2E9E6B" text-anchor="end">${hi}</text><text x="${Rr - 2}" y="${y(lo) + 10}" font-size="9" fill="#2E9E6B" text-anchor="end">${lo}</text>` : ''}
     ${ticks}
-    <line x1="${L}" x2="${Rr}" y1="${B}" y2="${B}" stroke="var(--mute)" stroke-width="1.2"/><line x1="${L}" x2="${L}" y1="${T - 6}" y2="${B}" stroke="var(--mute)" stroke-width="1.2"/>
-    ${(S > 7 ? [] : meals).map(m => `<line x1="${x(m.t)}" x2="${x(m.t)}" y1="${T}" y2="${B}" stroke="#B08D6E" stroke-width="1.5" stroke-dasharray="2 3"/><text x="${x(m.t)}" y="${T - 2}" font-size="${big ? 12 : 10}" text-anchor="middle">🍚</text>`).join('')}
-    ${(S > 7 ? [] : inss).map(m => { const ix = x(m.t), near = meals.some(q => Math.abs(x(q.t) - ix) < 16), iy = near ? T + 14 : T + 1, r = big ? 8.5 : 7.5;
-      return `<line x1="${ix}" x2="${ix}" y1="${iy}" y2="${B}" stroke="#7B66D9" stroke-width="2" opacity=".75"/>
-        <circle cx="${ix}" cy="${iy - 2}" r="${r}" fill="#7B66D9"/><text x="${ix}" y="${iy + (big ? 2 : 1.5)}" font-size="${big ? 10 : 9}" text-anchor="middle">💉</text>
-        ${big && m.v ? `<text x="${ix > Rr - 30 ? ix - r - 2 : ix + r + 2}" y="${iy + 1}" font-size="10" font-weight="800" fill="#7B66D9" text-anchor="${ix > Rr - 30 ? 'end' : 'start'}">${fmtU(m.v)}U</text>` : ''}`; }).join('')}
+    <path d="M${L} ${T - 6} V${B - 6} Q${L} ${B} ${L + 6} ${B} H${Rr}" fill="none" stroke="var(--axis)" stroke-width="1.2" stroke-linecap="round"/>
+    ${big ? `<text x="${L - 7}" y="${T - 9}" font-size="8.5" font-weight="700" fill="var(--mute)" text-anchor="end">mg/dL</text>` : ''}
+    ${(S > 7 ? [] : meals).map(m => { const r = big ? 8.5 : 7;
+      return `<line x1="${x(m.t)}" x2="${x(m.t)}" y1="${T}" y2="${B - 2 * r - 2}" stroke="#B08D6E" stroke-width="1.4" stroke-dasharray="2 3"/><circle cx="${x(m.t)}" cy="${B - r - 1.5}" r="${r}" fill="var(--rice)" stroke="#EAD7C7"/><text x="${x(m.t)}" y="${B - r + (big ? 2.2 : 1.8)}" font-size="${big ? 10 : 8.5}" text-anchor="middle">🍚</text>`; }).join('')}
+    ${(S > 7 ? [] : inss).map(m => { const ix = x(m.t), iy = lineY(m.t), k = big ? 1.15 : .95;
+      return syrIc(ix, iy - 3, k) + (big && m.v ? `<text x="${ix + 5}" y="${iy - 23 * k}" font-size="9" font-weight="800" fill="#7B66D9">${fmtU(m.v)}U</text>` : ''); }).join('')}
     ${rs.length > 1 ? `<polyline points="${pts}" fill="none" stroke="${FEATS.glu.color}" stroke-width="2" stroke-linejoin="round" opacity=".85"/>` : ''}
     ${rs.map(r => { const cx = x(r.t).toFixed(1), cy = y(r.v).toFixed(1), c = col(r), R = (big ? 5.5 : 4.5) - (S > 7 ? 1.5 : 0);
       const sd = gluSide(r);
