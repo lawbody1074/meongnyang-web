@@ -286,7 +286,7 @@ function cropPhoto(file, done) {
 const drawer = $('#drawer');
 function openDrawer() {
   drawer.innerHTML = `<div class="dr-bg" data-dclose></div><nav class="dr">
-    <div class="dr-head">${avatar(D.pet, 44)}<b>${esc(D.pet.name)}</b></div>
+    <button class="dr-head" id="dPet">${avatar(D.pet, 44)}<b>${esc(D.pet.name)}</b><i>▾</i></button>
     <div class="dr-lbl">기능</div>
     ${Object.keys(FEATS).map(k => `<button class="dr-it main${(D.prefs.feat || 'breath') === k ? ' on' : ''}" data-feat="${k}" style="--fc:${FEATS[k].color}"><span>${featIc(k)}</span>${FEATS[k].name}</button>`).join('')}
     <div class="dr-lbl">병원</div>
@@ -298,6 +298,7 @@ function openDrawer() {
     <div class="dr-foot">멍냥체크${A && A.version ? ' · 앱 ' + esc(A.version()) : A ? ' · 앱 0.9 이하' : ''}</div></nav>`;
   drawer.hidden = false;
   drawer.onclick = e => {
+    if (e.target.closest('#dPet')) { closeDrawer(); return petUnset() ? petEdit(0) : petPicker(); }
     const t = e.target.closest('[data-dclose],.dr-it'); if (!t) return;
     if (t.hasAttribute('data-soon')) return toast('곧 추가될 기능이에요');
     closeDrawer();
