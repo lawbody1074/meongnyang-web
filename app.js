@@ -119,10 +119,12 @@ function home() {
   <div class="body">
     ${f !== 'breath' ? logHome(f) : `<div class="card" id="lastCard">
       <div class="lbl">최근 수면 호흡수 ${r ? '<a>기록 ›</a>' : ''}</div>
-      ${r ? `<div class="big"><span class="n" style="color:${COL[level(r.bpm)]}">${r.bpm}</span><span class="u">회/분</span>
-        <span class="chip" style="color:${COL[level(r.bpm)]};background:${BG[level(r.bpm)]}">${SHORT[level(r.bpm)]}</span></div>
-        <div class="mute" style="margin-top:6px">${when(r.t)}${a > 0 ? ' · 7일 평균 ' + a + '회' : ''}</div>
-        ${D.recs.length > 1 ? spark(D.recs.slice(-14)) : ''}`
+      ${r ? `<div class="toprow"><div class="info"><div class="big"><span class="n" style="color:${COL[level(r.bpm)]}">${r.bpm}</span><span class="u">회/분</span></div>
+        <span class="chip" style="color:${COL[level(r.bpm)]};background:${BG[level(r.bpm)]}">${SHORT[level(r.bpm)]}</span>
+        <div class="mute" style="margin-top:6px">${when(r.t)}${a > 0 ? '<br>7일 평균 ' + a + '회' : ''}</div></div>
+        ${miniCal(D.recs.map(x => x.t), '#E9694A')}</div>
+        ${selLine(D.recs, x => x.bpm, '회')}
+        ${D.recs.length > 1 ? spark(chartWindow(D.recs)) : ''}`
       : `<div style="font-size:17px;font-weight:700">아직 기록이 없어요</div><div class="mute">호흡수를 눌러 재보세요</div>`}
     </div>
     <button class="cta" id="go">${IC_SLEEP} 호흡수 재기</button>`}
@@ -132,7 +134,8 @@ function home() {
   Exam.bind();
   $('#go').onclick = () => f === 'breath' ? go('measure') : addLog(f);
   $('#past') && ($('#past').onclick = () => addLog(f, true));
-  if ($('#lastCard a')) $('#lastCard').onclick = () => f === 'breath' ? go('records') : go('logs', f);
+  const rl = $('#lastCard .lbl a'); if (rl) rl.onclick = () => f === 'breath' ? go('records') : go('logs', f);
+  bindCal();
   $('#alarm') && ($('#alarm').onclick = () => alarmSheet(f));
   $('#who').onclick = () => petUnset() ? petEdit(0) : petPicker();
   $('#menu').onclick = openDrawer;
@@ -158,7 +161,61 @@ function spark(rs) {
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:46px;margin-top:8px">
     <line x1="0" x2="${W}" y1="${y(30)}" y2="${y(30)}" stroke="#2E9E6B" stroke-dasharray="4 4" stroke-width="1"/>
     <polyline points="${pts}" fill="none" stroke="#E9694A" stroke-width="2.2" stroke-linejoin="round"/>
-    ${rs.map((r, i) => `<circle cx="${x(i)}" cy="${y(r.bpm)}" r="3.2" fill="${['#2E9E6B', '#D9822B', '#C9362B'][level(r.bpm)]}"/>`).join('')}</svg>`;
+    ${rs.map((r, i) => { const on = CAL.sel && dkey(r.t) === CAL.sel;
+      return `${on ? `<circle cx="${x(i)}" cy="${y(r.bpm)}" r="8" fill="#E9694A" opacity=".2"/>` : ''}<circle cx="${x(i)}" cy="${y(r.bpm)}" r="${on ? 5 : 3.2}" fill="${['#2E9E6B', '#D9822B', '#C9362B'][level(r.bpm)]}" ${on ? 'stroke="#fff" stroke-width="1.5"' : CAL.sel ? 'opacity=".45"' : ''}/>`; }).join('')}</svg>`;
+}
+
+
+// ================= 작은 달력 (기록한 날에 색연필 동그라미, 누르면 그래프에서 강조) =================
+const CAL = { m: null, sel: '' };   // m: 보고 있는 달(1일), sel: 고른 날 'Y-M-D'
+const dkey = t => { const d = new Date(t); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+function crayon(seed, color) {   // 사람이 색연필로 슥 그린 동그라미 (날짜마다 조금씩 다르게)
+  let r = seed * 9301 + 49297; const rnd = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
+  const n = 11, start = rnd() * 6.28, pts = [];
+  for (let k = 0; k <= n + 2; k++) {
+    const a = start + k * 6.28 * 1.12 / n, j = 1 + (rnd() - .5) * .18;
+    pts.push([12 + Math.cos(a) * 9.5 * j, 11 + Math.sin(a) * 8 * j]);
+  }
+  let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+  for (let k = 1; k < pts.length - 1; k++) { const m = [(pts[k][0] + pts[k + 1][0]) / 2, (pts[k][1] + pts[k + 1][1]) / 2]; d += ` Q${pts[k][0].toFixed(1)} ${pts[k][1].toFixed(1)} ${m[0].toFixed(1)} ${m[1].toFixed(1)}`; }
+  return `<svg class="cr" viewBox="0 0 24 22"><path d="${d}" fill="none" stroke="${color}" stroke-width="1.7" stroke-linecap="round" opacity=".85" transform="rotate(${(rnd() - .5) * 30} 12 11)"/></svg>`;
+}
+function miniCal(times, color) {
+  const now = new Date();
+  if (!CAL.m) CAL.m = new Date(now.getFullYear(), now.getMonth(), 1);
+  const y = CAL.m.getFullYear(), mo = CAL.m.getMonth(), first = new Date(y, mo, 1).getDay(), days = new Date(y, mo + 1, 0).getDate();
+  const has = new Set(times.map(dkey)), today = dkey(now);
+  let cells = '';
+  for (let i = 0; i < first; i++) cells += '<i></i>';
+  for (let d = 1; d <= days; d++) {
+    const k = y + '-' + (mo + 1) + '-' + d;
+    cells += `<b class="${has.has(k) ? 'h' : ''}${k === today ? ' td' : ''}${k === CAL.sel ? ' sel' : ''}" data-d="${k}">${has.has(k) ? crayon(d + mo * 31, color) : ''}<span>${d}</span></b>`;
+  }
+  return `<div class="mcal" id="mcal"><div class="mcal-h"><button data-mv="-1">‹</button><span>${mo + 1}월</span><button data-mv="1">›</button></div>
+    <div class="mcal-w">${'일월화수목금토'.split('').map(w => `<i>${w}</i>`).join('')}</div><div class="mcal-g">${cells}</div></div>`;
+}
+function bindCal() {
+  const c = $('#mcal'); if (!c) return;
+  c.onclick = e => {
+    e.stopPropagation();
+    const mv = e.target.closest('[data-mv]');
+    if (mv) { CAL.m = new Date(CAL.m.getFullYear(), CAL.m.getMonth() + +mv.dataset.mv, 1); return home(); }
+    const b = e.target.closest('b.h'); if (!b) return;
+    CAL.sel = CAL.sel === b.dataset.d ? '' : b.dataset.d; home();
+  };
+}
+// 그래프에 보일 구간: 고른 날이 있으면 그 날이 들어가게
+function selLine(rs, val, unit) {
+  if (!CAL.sel) return '';
+  const day = rs.filter(r => dkey(r.t) === CAL.sel); if (!day.length) return '';
+  const [y, m, d] = CAL.sel.split('-');
+  return `<div class="selday">📍 ${m}/${d} · ${day.map(val).join(', ')}${unit}</div>`;
+}
+function chartWindow(rs, n = 14) {
+  if (!CAL.sel) return rs.slice(-n);
+  const i = rs.findIndex(r => dkey(r.t) === CAL.sel); if (i < 0) return rs.slice(-n);
+  const s = Math.max(0, Math.min(rs.length - n, i - Math.floor(n / 2)));
+  return rs.slice(s, s + n);
 }
 
 // ================= 아이 사진·고르기 =================
@@ -907,7 +964,7 @@ const FEATS = {
 const ALARM_FEATS = ['breath', 'glu'];
 const featIc = (f, cls = 'fic') => f === 'breath' ? IC_SLEEP : `<span class="${cls}">${FEATS[f].ic}</span>`;
 const logs = f => { const p = D.pet; p.logs = p.logs || {}; return (p.logs[f] = p.logs[f] || []); };
-function setFeat(f) { D.prefs.feat = FEATS[f] ? f : 'breath'; save(); paintFeat(); }
+function setFeat(f) { CAL.sel = ''; CAL.m = null; D.prefs.feat = FEATS[f] ? f : 'breath'; save(); paintFeat(); }
 function paintFeat() { document.body.style.setProperty('--navy', FEATS[D.prefs.feat || 'breath'].color); }
 // 상태: [단계 0 좋음 / 1 주의 / 2 위험, 짧은 말, 할 일]
 function judge(f, v) {
@@ -927,7 +984,8 @@ function miniChart(f, rs, H = 46, big) {
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:${H}px;margin-top:8px">
     ${big ? `<text x="2" y="${y(hi) + 4}" font-size="11" fill="var(--mute)">${fmt(f, hi)}</text><text x="2" y="${y(lo) + 4}" font-size="11" fill="var(--mute)">${fmt(f, lo)}</text>` : ''}
     <polyline points="${rs.map((r, i) => x(i).toFixed(1) + ',' + y(r.v).toFixed(1)).join(' ')}" fill="none" stroke="${FEATS[f].color}" stroke-width="2.2" stroke-linejoin="round"/>
-    ${rs.map((r, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(r.v).toFixed(1)}" r="${big ? 4.5 : 3.2}" fill="${col(r)}"/>`).join('')}</svg>`;
+    ${rs.map((r, i) => { const on = !big && CAL.sel && dkey(r.t) === CAL.sel, cx = x(i).toFixed(1), cy = y(r.v).toFixed(1);
+      return `${on ? `<circle cx="${cx}" cy="${cy}" r="8" fill="${FEATS[f].color}" opacity=".2"/>` : ''}<circle cx="${cx}" cy="${cy}" r="${big ? 4.5 : on ? 5 : 3.2}" fill="${col(r)}" ${on ? 'stroke="#fff" stroke-width="1.5"' : !big && CAL.sel ? 'opacity=".45"' : ''}/>`; }).join('')}</svg>`;
 }
 
 function logHome(f) {
@@ -935,12 +993,18 @@ function logHome(f) {
   const diff = f === 'wt' && r && prev ? r.v - prev.v : null;
   return `<div class="card" id="lastCard">
       <div class="lbl">최근 ${F.name} ${r ? '<a>기록 ›</a>' : ''}</div>
-      ${r ? `<div class="big"><span class="n" style="color:${j ? COL[j[0]] : 'var(--ink)'}">${fmt(f, r.v)}</span><span class="u">${F.unit}</span>
+      ${r ? (f === 'glu' ? `<div class="toprow"><div class="info"><div class="big"><span class="n" style="color:${j ? COL[j[0]] : 'var(--ink)'}">${fmt(f, r.v)}</span><span class="u">${F.unit}</span></div>
+          ${j ? `<span class="chip" style="color:${COL[j[0]]};background:${BG[j[0]]}">${j[1]}</span>` : ''}
+          <div class="mute" style="margin-top:6px">${when(r.t)}${r.tag ? '<br>' + esc(r.tag) : ''}</div></div>
+          ${miniCal(rs.map(x => x.t), F.color)}</div>
+        ${j && j[2] ? `<div class="advice" style="color:${COL[j[0]]}">${j[2]}</div>` : ''}
+        ${selLine(rs, x => fmt(f, x.v), ' ' + F.unit)}
+        ${miniChart(f, chartWindow(rs))}` : `<div class="big"><span class="n" style="color:${j ? COL[j[0]] : 'var(--ink)'}">${fmt(f, r.v)}</span><span class="u">${F.unit}</span>
           ${j ? `<span class="chip" style="color:${COL[j[0]]};background:${BG[j[0]]}">${j[1]}</span>` : ''}
           ${diff !== null && Math.abs(diff) >= .005 ? `<span class="chip">${diff > 0 ? '▲' : '▼'} ${fmt(f, Math.abs(diff))}${F.unit}</span>` : ''}</div>
         <div class="mute" style="margin-top:6px">${when(r.t)}${r.tag ? ' · ' + esc(r.tag) : ''}</div>
         ${j && j[2] ? `<div class="advice" style="color:${COL[j[0]]}">${j[2]}</div>` : ''}
-        ${miniChart(f, rs.slice(-14))}`
+        ${miniChart(f, rs.slice(-14))}`)
       : `<div style="font-size:17px;font-weight:700">아직 기록이 없어요</div><div class="mute">아래 단추로 적어보세요</div>`}
     </div>
     <button class="pastbtn" id="past">🕘 지난 ${F.short} 넣기</button>
