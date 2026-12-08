@@ -292,19 +292,20 @@ button.dr-head b{flex:1}
 button.dr-head i{font-style:normal;font-size:12px;color:var(--mute)}
 /* 작은 달력 */
 .toprow{display:flex;gap:10px;align-items:flex-start}
-.toprow .info{flex:1;min-width:0}
+.toprow .info{flex:none;min-width:0}
+.toprow .big{white-space:nowrap}
 .toprow .chip{display:inline-block;margin-top:4px}
-.mcal{flex:none;width:146px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:5px 5px 6px;margin-top:-2px}
-.mcal-h{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:800;color:var(--ink)}
-.mcal-h button{width:22px;height:20px;color:var(--mute);font-size:15px;line-height:1}
+.mcal{flex:1 1 0;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:6px 6px 8px;margin-top:-2px}
+.mcal-h{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:800;color:var(--ink);margin-bottom:2px}
+.mcal-h button{width:28px;height:24px;color:var(--mute);font-size:18px;line-height:1}
 .mcal-w,.mcal-g{display:grid;grid-template-columns:repeat(7,1fr)}
-.mcal-w i{font-style:normal;font-size:8.5px;color:var(--mute);text-align:center;font-weight:700}
+.mcal-w i{font-style:normal;font-size:10.5px;color:var(--mute);text-align:center;font-weight:700;padding-bottom:2px}
 .mcal-w i:first-child{color:#D2352B}
-.mcal-g b{position:relative;height:17px;display:grid;place-items:center;font-size:10px;font-weight:600;color:var(--ink)}
+.mcal-g b{position:relative;height:24px;display:grid;place-items:center;font-size:12.5px;font-weight:600;color:var(--ink)}
 .mcal-g b span{position:relative}
 .mcal-g b.td span{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:2px;font-weight:900}
 .mcal-g b.h{font-weight:800;cursor:pointer}
-.mcal-g b .cr{position:absolute;inset:-2px -1px;width:calc(100% + 2px);height:calc(100% + 4px)}
-.mcal-g b.sel{background:var(--soft);border-radius:6px}
+.mcal-g b .cr{position:absolute;inset:-1px 1px;width:calc(100% - 2px);height:calc(100% + 2px)}
+.mcal-g b.sel{background:var(--soft);border-radius:8px}
 .mcal-g b.sel .cr path{stroke-width:2.6;opacity:1}
 .selday{margin-top:8px;font-size:13.5px;font-weight:800;color:var(--navy)}
