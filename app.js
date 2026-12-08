@@ -389,38 +389,42 @@ function connectHosp(ch, name) {
 // 카톡 채널에서 '공유 → 링크 복사' 하는 모습 (그림 안내)
 const KSHOT = `<div class="kshot">
   <div class="ks"><i>1</i><svg viewBox="0 0 120 200">
-    <rect x="1" y="1" width="118" height="198" rx="14" fill="#fff" stroke="#D9CFC9" stroke-width="1.5"/>
-    <rect x="1" y="1" width="118" height="70" rx="14" fill="#C9E3F2"/><rect x="1" y="50" width="118" height="21" fill="#C9E3F2"/>
-    <path d="M10 16 l-4 4 4 4" stroke="#333" stroke-width="1.6" fill="none"/>
-    <circle cx="101" cy="20" r="11" fill="none" stroke="#F25C3C" stroke-width="2.2"/>
-    <g stroke="#333" stroke-width="1.5" fill="none" stroke-linecap="round"><path d="M97 22 v-5 h8 v5"/><path d="M101 13 v7 M98.5 15.5 l2.5 -2.5 2.5 2.5"/></g>
-    <circle cx="60" cy="72" r="18" fill="#fff" stroke="#E6DCD6"/><g fill="#F67553" transform="translate(60 73) scale(1.4)"><ellipse cx="0" cy="2" rx="5" ry="4.2"/><circle cx="-5.5" cy="-3.5" r="2"/><circle cx="-1.8" cy="-6" r="2"/><circle cx="1.8" cy="-6" r="2"/><circle cx="5.5" cy="-3.5" r="2"/></g>
-    <text x="60" y="104" font-size="9" font-weight="800" text-anchor="middle" fill="#222">OO동물병원</text>
-    <text x="60" y="116" font-size="6.5" text-anchor="middle" fill="#999">채널 · 친구 1,234</text>
-    <rect x="16" y="126" width="40" height="16" rx="8" fill="#FEE500"/><text x="36" y="137" font-size="6.5" font-weight="700" text-anchor="middle" fill="#3B1E1E">채널 추가</text>
-    <rect x="64" y="126" width="40" height="16" rx="8" fill="#F2F2F2"/><text x="84" y="137" font-size="6.5" font-weight="700" text-anchor="middle" fill="#555">채팅</text>
-    <rect x="12" y="152" width="96" height="8" rx="4" fill="#F2F2F2"/><rect x="12" y="166" width="70" height="8" rx="4" fill="#F2F2F2"/>
-    <text x="101" y="44" font-size="7.5" font-weight="800" text-anchor="middle" fill="#F25C3C">공유</text>
-  </svg><b>오른쪽 위 공유</b></div>
+    <rect x="1" y="1" width="118" height="198" rx="14" fill="#ABC1D1" stroke="#D9CFC9" stroke-width="1.5"/>
+    <path d="M12 16 l-4 4 4 4 M8 20 h9" stroke="#222" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+    <text x="24" y="19" font-size="8" font-weight="800" fill="#222">OO동물병원</text>
+    <text x="24" y="28" font-size="5.5" fill="#444">보통 2시간 내 응답</text>
+    <circle cx="88" cy="20" r="4" fill="none" stroke="#222" stroke-width="1.4"/><path d="M91 23 l3 3" stroke="#222" stroke-width="1.4"/>
+    <g stroke="#222" stroke-width="1.6" stroke-linecap="round"><path d="M100 15 h10 M100 20 h10 M100 25 h10"/></g>
+    <circle cx="105" cy="20" r="10" fill="none" stroke="#F25C3C" stroke-width="2.2"/>
+    <rect x="26" y="40" width="68" height="10" rx="5" fill="#9DB4C5"/>
+    <circle cx="13" cy="66" r="8" fill="#fff"/><image href="hosp-bodeum.png" x="6" y="59" width="14" height="14"/>
+    <rect x="24" y="62" width="76" height="40" rx="8" fill="#fff"/>
+    <rect x="30" y="70" width="60" height="4" rx="2" fill="#DDD"/><rect x="30" y="78" width="50" height="4" rx="2" fill="#DDD"/><rect x="30" y="88" width="56" height="4" rx="2" fill="#DDD"/>
+    <rect x="8" y="180" width="104" height="13" rx="6.5" fill="#EEF2F5"/>
+  </svg><b>오른쪽 위 ☰</b></div>
   <div class="ks"><i>2</i><svg viewBox="0 0 120 200">
-    <rect x="1" y="1" width="118" height="198" rx="14" fill="#8A8582" stroke="#D9CFC9" stroke-width="1.5"/>
-    <rect x="1" y="100" width="118" height="99" rx="14" fill="#fff"/><rect x="1" y="100" width="118" height="20" fill="#fff"/>
-    <rect x="50" y="106" width="20" height="3" rx="1.5" fill="#DDD"/>
-    <text x="12" y="124" font-size="8" font-weight="800" fill="#222">공유하기</text>
-    <circle cx="26" cy="146" r="11" fill="#FEE500"/><path d="M20 144 q6 -6 12 0 q-2 5 -9 5 l-3 3 z" fill="#3B1E1E"/>
-    <text x="26" y="168" font-size="6.5" text-anchor="middle" fill="#555">카카오톡</text>
-    <circle cx="60" cy="146" r="11" fill="#EFEFEF"/><circle cx="60" cy="146" r="15" fill="none" stroke="#F25C3C" stroke-width="2.2"/>
-    <g stroke="#444" stroke-width="1.5" fill="none" stroke-linecap="round"><path d="M57 149 l-2 2 a3 3 0 0 1 -4 -4 l3 -3 a3 3 0 0 1 4 0"/><path d="M63 143 l2 -2 a3 3 0 0 1 4 4 l-3 3 a3 3 0 0 1 -4 0"/><path d="M58 148 l4 -4"/></g>
-    <text x="60" y="170" font-size="7" font-weight="800" text-anchor="middle" fill="#F25C3C">링크 복사</text>
-    <circle cx="94" cy="146" r="11" fill="#EFEFEF"/><circle cx="90" cy="146" r="1.4" fill="#777"/><circle cx="94" cy="146" r="1.4" fill="#777"/><circle cx="98" cy="146" r="1.4" fill="#777"/>
-    <text x="94" y="168" font-size="6.5" text-anchor="middle" fill="#555">더보기</text>
-  </svg><b>링크 복사</b></div>
+    <rect x="1" y="1" width="118" height="198" rx="14" fill="#F4F4F4" stroke="#D9CFC9" stroke-width="1.5"/>
+    <path d="M12 16 l-4 4 4 4 M8 20 h9" stroke="#222" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+    <path d="M58 23 q0 -8 5 -8 q5 0 5 8 l1 1 h-12 z" fill="#222"/>
+    <path d="M76 15 l1.8 3.6 4 .6 -2.9 2.8 .7 4 -3.6 -1.9 -3.6 1.9 .7 -4 -2.9 -2.8 4 -.6 z" fill="none" stroke="#222" stroke-width="1.2"/>
+    <g stroke="#222" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M87 21 v4 h10 v-4"/><path d="M92 22 v-8 M89 16.5 l3 -3 3 3"/></g>
+    <circle cx="92" cy="19.5" r="9" fill="none" stroke="#F25C3C" stroke-width="2.2"/>
+    <circle cx="108" cy="20" r="4.2" fill="none" stroke="#222" stroke-width="1.4"/><circle cx="108" cy="20" r="1.4" fill="#222"/>
+    <rect x="56" y="32" width="60" height="34" rx="7" fill="#fff" stroke="#E6E6E6"/>
+    <rect x="58" y="34" width="56" height="15" rx="5" fill="#FFF0EA" stroke="#F25C3C" stroke-width="1.4"/>
+    <text x="62" y="44" font-size="6.5" font-weight="800" fill="#F25C3C">URL 복사하기</text>
+    <text x="62" y="60" font-size="6" fill="#444">카톡 친구에게 전달</text>
+    <circle cx="40" cy="58" r="14" fill="#fff"/><image href="hosp-bodeum.png" x="29" y="47" width="22" height="22"/>
+    <text x="40" y="86" font-size="8" font-weight="800" text-anchor="middle" fill="#222">OO동물병원</text>
+    <rect x="8" y="96" width="104" height="40" rx="8" fill="#fff"/><rect x="14" y="104" width="30" height="5" rx="2.5" fill="#DDD"/>
+    <circle cx="20" cy="122" r="5" fill="#EEE"/><rect x="30" y="119" width="40" height="5" rx="2.5" fill="#DDD"/>
+    <rect x="8" y="142" width="104" height="26" rx="8" fill="#fff"/><rect x="14" y="152" width="34" height="5" rx="2.5" fill="#DDD"/>
+  </svg><b>공유 → URL 복사</b></div>
   <div class="ks"><i>3</i><svg viewBox="0 0 120 200">
     <rect x="1" y="1" width="118" height="198" rx="14" fill="#FFF5EE" stroke="#D9CFC9" stroke-width="1.5"/>
     <rect x="1" y="1" width="118" height="26" rx="14" fill="#F67553"/><rect x="1" y="14" width="118" height="13" fill="#F67553"/>
     <text x="60" y="19" font-size="8" font-weight="800" text-anchor="middle" fill="#fff">멍냥체크</text>
-    <rect x="10" y="70" width="100" height="62" rx="10" fill="#fff" stroke="#F1DDD2"/>
-    <circle cx="28" cy="90" r="9" fill="#FFF1EA"/><g fill="#F67553" transform="translate(28 90) scale(0.85)"><ellipse cx="0" cy="2" rx="5" ry="4.2"/><circle cx="-5.5" cy="-3.5" r="2"/><circle cx="-1.8" cy="-6" r="2"/><circle cx="1.8" cy="-6" r="2"/><circle cx="5.5" cy="-3.5" r="2"/></g>
+    <rect x="10" y="70" width="100" height="62" rx="10" fill="#fff" stroke="#F1DDD2"/><image href="hosp-bodeum.png" x="17" y="79" width="22" height="22"/>
     <text x="44" y="88" font-size="7" font-weight="800" fill="#222">OO동물병원</text><text x="44" y="98" font-size="6.5" fill="#777">연결할까요?</text>
     <rect x="18" y="108" width="38" height="16" rx="8" fill="#F3E6DC"/><text x="37" y="119" font-size="6.5" text-anchor="middle" fill="#7A6258">아니요</text>
     <rect x="62" y="108" width="40" height="16" rx="8" fill="#F67553"/><text x="82" y="119" font-size="6.5" font-weight="800" text-anchor="middle" fill="#fff">연결</text>
@@ -432,7 +436,7 @@ function hospitalSet(offer) {
     <input type="text" id="sHn" value="${esc(D.hospital.name)}" placeholder="병원 이름" autocomplete="off" enterkeyhint="done">
     ${ch ? `<div class="hcard">${D.hospital.logo ? `<img src="${D.hospital.logo}" alt="">` : '<span class="hk">💬</span>'}<span><b>카톡 연결됨</b><small class="mute">병원에 보내기 → 이 병원 대화방</small></span><button class="pill2" id="hx">다른 병원으로</button></div>`
     : `<div class="kguide"><b>💬 병원 카톡 연결 <small class="mute">(안 해도 돼요)</small></b>
-        <div class="mute" style="font-size:13px;margin:2px 0 6px">카톡에서 병원 채널을 열고 따라 해보세요</div>
+        <div class="mute" style="font-size:13px;margin:2px 0 6px">카톡에서 병원 채팅방을 열고 따라 해보세요</div>
         ${KSHOT}
         <div class="hmrow"><input type="text" id="sHc" placeholder="또는 카톡 주소 붙여넣기" autocomplete="off" enterkeyhint="done"><button class="pill2" id="hmok">연결</button></div></div>`}
     <div id="hoffer"></div>
