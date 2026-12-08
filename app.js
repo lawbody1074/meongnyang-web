@@ -1182,30 +1182,40 @@ function bindDt(id) {
   cD.onclick = () => show('d'); if (cT) cT.onclick = () => show('t');
   chips();
 }
-// 인슐린 주사기 그림: 적은 U만큼 약이 차고 밀대가 따라 움직임 (비어 있으면 1U 예시)
-const SYR = { n: 40, x0: 34, x1: 254 };
+// 인슐린 주사기 그림 (병원에서 쓰는 1mL = 100U 인슐린 주사기 모양): 적은 U만큼 약이 차고 고무마개가 따라 움직임
+const SYR = { n: 100, x0: 40, x1: 270 };
 const SYRINGE = (() => {
-  const { n, x0, x1 } = SYR, dx = (x1 - x0) / n;
+  const { n, x0, x1 } = SYR, dx = (x1 - x0) / n, top = 16, bot = 40;
   let tk = '';
-  for (let i = 0; i <= n; i++) { const x = x0 + i * dx, big = i % 10 === 0, mid = i % 5 === 0;
-    tk += `<line x1="${x}" x2="${x}" y1="12" y2="${big ? 24 : mid ? 21 : 18}" stroke="var(--mute)" stroke-width="${big ? 1.4 : .8}"/>` + (big ? `<text x="${x}" y="9" font-size="8" text-anchor="middle" fill="var(--mute)">${i}</text>` : ''); }
-  return `<div class="syr"><svg viewBox="0 0 300 46">
-    <line x1="4" x2="34" y1="22" y2="22" stroke="var(--mute)" stroke-width="1.6"/>
-    <rect x="${x0}" y="12" width="${x1 - x0}" height="20" rx="3" fill="var(--card)" stroke="var(--mute)" stroke-width="1.4"/>
-    <rect id="syf" x="${x0}" y="12.7" width="${dx}" height="18.6" fill="#E9694A" opacity=".85" style="transition:width .25s"/>
+  for (let i = 2; i <= n; i += 2) { const x = x0 + i * dx, big = i % 10 === 0;
+    tk += `<line x1="${x}" x2="${x}" y1="${top + 1}" y2="${top + (big ? 10 : i % 10 === 5 ? 7 : 5)}" stroke="#1E1A18" stroke-width="${big ? 1 : .6}"/>`
+      + (big ? `<text x="${i === n ? x - 2 : x}" y="${top + 19}" font-size="7.5" font-weight="700" text-anchor="${i === n ? 'end' : 'middle'}" fill="#1E1A18">${i}</text>` : ''); }
+  return `<div class="syr"><svg viewBox="0 0 320 56">
+    <defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#EEF5F8"/><stop offset="1" stop-color="#D7E3E8"/></linearGradient></defs>
+    <line x1="2" x2="${x0 - 10}" y1="28" y2="28" stroke="#9AA4A8" stroke-width="1.3"/>
+    <path d="M${x0 - 11} 25 h7 l4 -3 v12 l-4 -3 h-7 z" fill="#E6ECEE" stroke="#9AA4A8" stroke-width=".8"/>
+    <rect x="${x0}" y="${top}" width="${x1 - x0}" height="${bot - top}" rx="2" fill="url(#sg)" stroke="#9AA4A8" stroke-width="1"/>
+    <rect id="syf" x="${x0}" y="${top + 1}" width="${dx}" height="${bot - top - 2}" fill="#F3A35C" opacity=".55" style="transition:width .25s"/>
+    <rect id="syr-rod" x="${x0 + dx + 6}" y="${top + 9}" width="${x1 - x0 - dx - 6}" height="${bot - top - 18}" fill="#E9EFF1" stroke="#C3CDD1" stroke-width=".5" opacity=".7" style="transition:x .25s,width .25s"/>
+    <g id="syp" style="transition:transform .25s">
+      <rect x="${x0 + dx}" y="${top + 1}" width="5" height="${bot - top - 2}" rx="1.2" fill="#2A2523"/>
+    </g>
     ${tk}
-    <g id="syp" style="transition:transform .25s"><rect x="${x0 + dx}" y="13" width="5" height="18" rx="1" fill="#5B4740"/>
-      <line x1="${x0 + dx + 5}" x2="${x1 + 40}" y1="22" y2="22" stroke="#8C7167" stroke-width="4"/><rect x="${x1 + 40}" y="13" width="4" height="18" rx="1.5" fill="#8C7167"/></g>
-    <rect x="${x1}" y="10" width="3" height="24" rx="1" fill="var(--mute)"/>
+    <rect x="${x1}" y="${top - 3}" width="3" height="${bot - top + 6}" rx="1" fill="#C3CDD1"/>
+    <rect x="${x1 + 3}" y="${top + 6}" width="26" height="${bot - top - 12}" fill="#F7FAFB" stroke="#C3CDD1" stroke-width=".6"/>
+    <rect x="${x1 + 29}" y="${top - 2}" width="13" height="${bot - top + 4}" rx="2.5" fill="#F27A1A"/>
+    <rect x="${x1 + 31}" y="${top + 1}" width="2.5" height="${bot - top - 2}" rx="1" fill="#fff" opacity=".35"/>
   </svg><div class="syr-t" id="syt"></div></div>`;
 })();
 function syrFill(u) {
-  const { n, x0, x1 } = SYR, dx = (x1 - x0) / n, f = $('#syf'), pl = $('#syp'), t = $('#syt'); if (!f) return;
+  const { n, x0, x1 } = SYR, dx = (x1 - x0) / n, f = $('#syf'), pl = $('#syp'), rod = $('#syr-rod'), t = $('#syt'); if (!f) return;
   const ok = isFinite(u) && u > 0, v = ok ? Math.min(u, n) : 1;
   f.setAttribute('width', dx * v); pl.style.transform = `translateX(${dx * (v - 1)}px)`;
-  t.innerHTML = !ok ? `<b style="color:#E9694A">■ 1U</b> = 눈금 한 칸 · 아주 적은 양이에요 <small>(40U 주사기 예시)</small>`
-    : u > n ? `<b style="color:#C9362B">${fmtU(u)}U</b> · 40U 주사기 한 개를 넘어요 <small>(40U 주사기 예시)</small>`
-    : `<b style="color:#E9694A">${fmtU(u)}U</b> = 눈금 ${fmtU(u)}칸 <small>(40U 주사기 예시)</small>`;
+  rod.setAttribute('x', x0 + dx * v + 5); rod.setAttribute('width', Math.max(0, x1 - x0 - dx * v - 5));
+  const note = '<small>(1mL = 100U 인슐린 주사기)</small>';
+  t.innerHTML = !ok ? `<b style="color:#E07B1E">■ 1U</b> = 눈금 반 칸 · 아주 적은 양이에요 ${note}`
+    : u > n ? `<b style="color:#C9362B">${fmtU(u)}U</b> · 주사기 한 개(100U)를 넘어요 ${note}`
+    : `<b style="color:#E07B1E">${fmtU(u)}U</b> 만큼 찼어요 ${note}`;
 }
 
 // 기록 화면 혈당 그래프: 두 손가락 벌리기/모으기 = 확대/축소 (최소 1시간), 한 손가락 좌우 = 옮기기
