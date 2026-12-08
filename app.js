@@ -1026,7 +1026,7 @@ const IC_HEART = `<svg class="ic-ht" viewBox="0 0 64 60"><defs>
   <path d="M14 13 C10 16 9.5 22 11.5 27" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".55"/>
   <path d="M38 50 C46 44 53 36 55 27" fill="none" stroke="#A92A34" stroke-width="3" stroke-linecap="round" opacity=".35"/></svg>`;
 // 몸무게: 체중계 라인 아이콘
-const IC_SCALE = `<svg class="ic-sc" viewBox="0 0 48 48"><defs>
+const IC_SCALE = `<svg class="ic-sc" viewBox="3.5 4.5 41 40"><defs>
   <linearGradient id="scg" x1="0" y1="0" x2=".2" y2="1"><stop offset="0" stop-color="#7FD3B0"/><stop offset="1" stop-color="#3F9A78"/></linearGradient></defs>
   <rect x="5" y="6" width="38" height="37" rx="10" fill="url(#scg)" stroke="#1F5E47" stroke-width="2.6"/>
   <path d="M10 12 q2 -3 6 -3" stroke="#fff" stroke-width="2.6" stroke-linecap="round" fill="none" opacity=".6"/>
