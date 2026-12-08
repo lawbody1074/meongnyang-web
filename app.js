@@ -117,7 +117,7 @@ function home() {
   const r = last(), a = avg7();
   app.innerHTML = `
   <div class="bar"><button class="ib" id="menu" aria-label="메뉴">☰</button>
-    <span class="mode" title="${FEATS[f].name}">${f === 'breath' ? '<img src="ic-sleep.png" alt="">' : f === 'heart' ? IC_HEART : FEATS[f].ic}</span><b class="mname">${FEATS[f].short}</b><span style="flex:1"></span>
+    <span class="mode" title="${FEATS[f].name}">${f === 'breath' ? '<img src="ic-sleep.png" alt="">' : f === 'heart' ? IC_HEART : f === 'wt' ? IC_SCALE : FEATS[f].ic}</span><b class="mname">${FEATS[f].short}</b><span style="flex:1"></span>
     <button class="who" id="who">${avatar(D.pet, 34)}<b>${esc(D.pet.name)}</b><i>▾</i></button></div>
   <div class="body">
     ${f === 'heart' ? heartHome() : f !== 'breath' ? logHome(f) : `<div class="card" id="lastCard">
@@ -1020,13 +1020,16 @@ const FEATS = {
   heart: { name: '심장검사', short: '심장검사', ic: '', color: '#C8463D' },
 };
 const MENU = ['breath', 'wt', 'glu', 'heart'];   // 메뉴에 보이는 기능 (체온은 숨김 · 기록은 그대로 둠)
-const IC_HEART = `<svg class="ic-ht" viewBox="2 4 100 132" stroke="#2A1C18" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
-  <path d="M46 34 v-16 q0 -6 6 -6 h4 q6 0 6 6 v12" fill="#7EC8F2"/><path d="M64 32 v-12 q0 -8 9 -8 q9 0 9 8 v14" fill="#F25C5C"/>
-  <path d="M50 34 c-22 -8 -44 6 -44 34 c0 30 26 50 42 62 c4 3 8 3 12 0 c18 -14 40 -34 38 -64 c-2 -26 -26 -38 -48 -32 z" fill="#F25C5C"/>
-  <path d="M44 40 c-18 0 -30 12 -30 30 c0 16 10 30 22 40 c-6 -14 -10 -26 -8 -40 c2 -14 8 -24 16 -30 z" fill="#F7908A" stroke="none"/>
-  <path d="M50 34 c-22 -8 -44 6 -44 34 c0 30 26 50 42 62 c4 3 8 3 12 0 c18 -14 40 -34 38 -64 c-2 -26 -26 -38 -48 -32 z" fill="none"/></svg>`;
+const IC_HEART = `<svg class="ic-ht" viewBox="0 0 64 60"><defs>
+  <linearGradient id="htg" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#FF7A6E"/><stop offset=".55" stop-color="#EE4E4E"/><stop offset="1" stop-color="#C8343C"/></linearGradient></defs>
+  <path d="M32 56 C29 53 6 39 4 22 C2.5 10 11 3 19.5 3 C25.5 3 29.5 6.5 32 11 C34.5 6.5 38.5 3 44.5 3 C53 3 61.5 10 60 22 C58 39 35 53 32 56 Z" fill="url(#htg)" stroke="#9E2630" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M14 13 C10 16 9.5 22 11.5 27" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".55"/>
+  <path d="M38 50 C46 44 53 36 55 27" fill="none" stroke="#A92A34" stroke-width="3" stroke-linecap="round" opacity=".35"/></svg>`;
+// 몸무게: 체중계 라인 아이콘
+const IC_SCALE = `<svg class="ic-sc" viewBox="0 0 48 48" fill="none" stroke="#3F9A78" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="6" y="6" width="36" height="36" rx="9"/><path d="M15 19 a9 9 0 0 1 18 0 z"/><path d="M24 19 l3.5 -5"/><path d="M17 33 h3 M28 33 h3"/></svg>`;
 const ALARM_FEATS = ['breath', 'glu'];
-const featIc = (f, cls = 'fic') => f === 'breath' ? IC_SLEEP : f === 'heart' ? `<span class="${cls}">${IC_HEART}</span>` : `<span class="${cls}">${FEATS[f].ic}</span>`;
+const featIc = (f, cls = 'fic') => f === 'breath' ? IC_SLEEP : f === 'heart' ? `<span class="${cls}">${IC_HEART}</span>` : f === 'wt' ? `<span class="${cls}">${IC_SCALE}</span>` : `<span class="${cls}">${FEATS[f].ic}</span>`;
 const logs = f => { const p = D.pet; p.logs = p.logs || {}; return (p.logs[f] = p.logs[f] || []); };
 function setFeat(f) { CAL.sel = ''; CAL.m = null; GV.end = 0; GV.span = 0; D.prefs.feat = MENU.includes(f) ? f : 'breath'; save(); paintFeat(); }
 function paintFeat() { document.body.style.setProperty('--navy', FEATS[D.prefs.feat || 'breath'].color); }
