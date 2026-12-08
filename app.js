@@ -533,6 +533,7 @@ function appSettings() {
   openSheet(`<h2>설정</h2>
     <div class="lbl">화면</div>${seg('theme', [['light', '☀️ 밝게'], ['dark', '🌙 어둡게'], ['auto', '📱 폰 따라']])}
     <div class="lbl">글자 크기</div>${seg('big', [[false, '보통'], [true, '크게']])}
+    <a class="link" href="privacy.html" style="text-align:center;display:block;padding:8px;color:var(--mute);font-size:14px">개인정보처리방침</a>
     <button class="cta light" data-close>닫기</button>`);
   sheetCard.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
     const k = b.dataset.k, v = b.dataset.v;
