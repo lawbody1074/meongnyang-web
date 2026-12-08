@@ -385,3 +385,10 @@ button.rec.exr b{color:var(--navy);font-size:14px}
 .hosp{color:#2F6FB0;font-weight:700}
 .hosp-l{margin-top:6px;color:#2F6FB0;font-weight:700;font-size:14px}
 .g-leg i.hq{border-radius:2px;border:2px solid #2F6FB0;width:7px;height:7px;background:#fff}
+.gwrap{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.g-zoom{text-align:center;font-size:11px;color:var(--mute);margin-top:4px}
+.g-zoom button{font-size:12.5px;font-weight:800;color:var(--navy);padding:4px 12px;border-radius:12px;background:var(--soft)}
+.g-leg i.in{width:9px;height:9px;border-radius:50%;background:#7B66D9}
+.gseg button{white-space:nowrap}
+.g-nav span{white-space:nowrap;font-size:12.5px}
+.g-top{flex-wrap:nowrap}

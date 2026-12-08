@@ -984,7 +984,7 @@ const IC_HEART = `<svg class="ic-ht" viewBox="2 4 100 132" stroke="#2A1C18" stro
 const ALARM_FEATS = ['breath', 'glu'];
 const featIc = (f, cls = 'fic') => f === 'breath' ? IC_SLEEP : f === 'heart' ? `<span class="${cls}">${IC_HEART}</span>` : `<span class="${cls}">${FEATS[f].ic}</span>`;
 const logs = f => { const p = D.pet; p.logs = p.logs || {}; return (p.logs[f] = p.logs[f] || []); };
-function setFeat(f) { CAL.sel = ''; CAL.m = null; GV.end = 0; D.prefs.feat = MENU.includes(f) ? f : 'breath'; save(); paintFeat(); }
+function setFeat(f) { CAL.sel = ''; CAL.m = null; GV.end = 0; GV.span = 0; D.prefs.feat = MENU.includes(f) ? f : 'breath'; save(); paintFeat(); }
 function paintFeat() { document.body.style.setProperty('--navy', FEATS[D.prefs.feat || 'breath'].color); }
 // 상태: [단계 0 좋음 / 1 주의 / 2 위험, 짧은 말, 할 일]
 function judge(f, v) {
@@ -1204,8 +1204,37 @@ function syrFill(u) {
     : `<b style="color:#E9694A">${fmtU(u)}U</b> = 눈금 ${fmtU(u)}칸 <small>(40U 주사기 예시)</small>`;
 }
 
+// 기록 화면 혈당 그래프: 두 손가락 벌리기/모으기 = 확대/축소 (최소 1시간), 한 손가락 좌우 = 옮기기
+function bindZoom(redraw) {
+  const w = $('#gw'); if (!w) return;
+  const P = new Map(); let g0 = null, moved = false;
+  const L = 30, Rr = 312, MIN = 36e5, MAX = 31 * 864e5;
+  const frac = cx => { const r = w.getBoundingClientRect(); return ((cx - r.left) / r.width * 320 - L) / (Rr - L); };
+  const begin = () => { const [f, t] = gluWindow(true); g0 = { f, t, xs: [...P.values()] }; };
+  const paint = () => { const [f, t] = gluWindow(true); w.innerHTML = gluChart(f, t, true); const g = $('#grng'); if (g) g.textContent = rngTxt(f, t); };
+  w.onpointerdown = e => { P.set(e.pointerId, e.clientX); try { w.setPointerCapture(e.pointerId); } catch (x) {} begin(); };
+  w.onpointermove = e => {
+    if (!P.has(e.pointerId) || !g0) return; P.set(e.pointerId, e.clientX);
+    const xs = [...P.values()], span0 = g0.t - g0.f; let from, span;
+    if (xs.length >= 2 && g0.xs.length >= 2) {
+      const d0 = Math.abs(g0.xs[0] - g0.xs[1]) || 1, d = Math.abs(xs[0] - xs[1]) || 1;
+      span = Math.min(MAX, Math.max(MIN, span0 * d0 / d));
+      const tm = g0.f + span0 * frac((g0.xs[0] + g0.xs[1]) / 2);
+      from = tm - span * frac((xs[0] + xs[1]) / 2);
+    } else {
+      const dx = frac(xs[0]) - frac(g0.xs[0]); if (Math.abs(dx) < .02 && !moved) return;
+      span = span0; from = g0.f - dx * span0;
+    }
+    moved = true;
+    let end = Math.min(Date.now(), from + span);
+    GV.span = span; GV.end = end >= Date.now() - 6e4 ? 0 : end; paint();
+  };
+  const up = e => { P.delete(e.pointerId); if (P.size) begin(); else { g0 = null; if (moved) { moved = false; redraw(); } } };
+  w.onpointerup = w.onpointercancel = up;
+}
+
 // ---- 혈당 그래프 (시간 축 · 하루/이틀/일주일 · 정상 범위 · 밥 시간 세로 점선) ----
-const GV = { end: 0 };   // 기록 화면에서 ‹ › 로 옮긴 끝 시각 (0 = 자동)
+const GV = { end: 0, span: 0 };   // span: 두 손가락으로 확대했을 때 보이는 길이(ms)   // 기록 화면에서 ‹ › 로 옮긴 끝 시각 (0 = 자동)
 const GSPAN = [[1, '하루'], [2, '이틀'], [7, '일주일'], [30, '한달']];
 const gluRef = () => D.pet.cat ? [71, 159] : [74, 143];   // 정상 범위 (mg/dL)
 const preTag = t => t === '밥 먹기 전' || t === '인슐린 전', postTag = t => t === '밥 먹은 뒤';
@@ -1215,6 +1244,7 @@ function gluWindow(big) {
     const [y, m, d] = CAL.sel.split('-').map(Number), e = new Date(y, m - 1, d + 1).getTime();
     return [e - S * day, e];
   }
+  if (big && GV.span) { const end = GV.end || Date.now(); return [end - GV.span, end]; }
   let end = big && GV.end ? GV.end : Date.now();
   if (!(big && GV.end)) { const last = rs.at(-1); if (last && last.t < end - S * day) end = last.t + 2 * 36e5; }
   return [end - S * day, end];
@@ -1228,12 +1258,15 @@ function gluChart(from, to, big) {
   // 시간 눈금
   let ticks = '';
   if (big) {
-    const step = S <= 1 ? 6 : S <= 2 ? 12 : 24, d0 = new Date(from); d0.setMinutes(0, 0, 0);
-    const skip = d => S > 7 && (d.getHours() || d.getDate() % 5);
-    for (let t = d0.getTime(); t <= to; t += 36e5) {
-      const d = new Date(t), h = d.getHours(); if (t < from || h % step || skip(d)) continue;
-      const lb = h === 0 ? `${d.getMonth() + 1}/${d.getDate()}` : `${h}시`;
-      ticks += `<line x1="${x(t)}" x2="${x(t)}" y1="${B}" y2="${B + 3}" stroke="var(--line)"/><text x="${x(t)}" y="${H - 6}" font-size="10" fill="var(--mute)" text-anchor="middle" font-weight="${h ? 400 : 700}">${lb}</text>`;
+    const hrs = (to - from) / 36e5;
+    const stepM = hrs <= 1.5 ? 15 : hrs <= 3 ? 30 : hrs <= 6 ? 60 : hrs <= 12 ? 120 : hrs <= 26 ? 360 : hrs <= 50 ? 720 : 1440;
+    const skip = d => hrs > 24 * 8 && d.getDate() % 5;
+    const d0 = new Date(from); d0.setMinutes(0, 0, 0);
+    for (let t = d0.getTime(); t <= to; t += 15 * 6e4) {
+      const d = new Date(t), h = d.getHours(), mi = d.getMinutes(), tm = h * 60 + mi;
+      if (t < from || tm % stepM || (stepM >= 1440 && skip(d))) continue;
+      const lb = tm === 0 ? `${d.getMonth() + 1}/${d.getDate()}` : mi ? `${h}:${pad2(mi)}` : `${h}시`;
+      ticks += `<line x1="${x(t)}" x2="${x(t)}" y1="${B}" y2="${B + 3}" stroke="var(--line)"/><text x="${x(t)}" y="${H - 6}" font-size="10" fill="var(--mute)" text-anchor="middle" font-weight="${tm ? 400 : 700}">${lb}</text>`;
     }
   }
   const pts = rs.map(r => `${x(r.t).toFixed(1)},${y(r.v).toFixed(1)}`).join(' ');
@@ -1244,8 +1277,11 @@ function gluChart(from, to, big) {
     ${big ? `<text x="${L - 4}" y="${y(hi) + 4}" font-size="10" fill="#2E9E6B" text-anchor="end">${hi}</text><text x="${L - 4}" y="${y(lo) + 4}" font-size="10" fill="#2E9E6B" text-anchor="end">${lo}</text>
       <line x1="${L}" x2="${Rr}" y1="${B}" y2="${B}" stroke="var(--line)"/>` : ''}
     ${ticks}
-    ${(S > 7 ? [] : meals).map(m => `<line x1="${x(m.t)}" x2="${x(m.t)}" y1="${T}" y2="${B}" stroke="#B08D6E" stroke-width="1.4" stroke-dasharray="2 3"/><text x="${x(m.t)}" y="${T - 2}" font-size="10" text-anchor="middle">🍚</text>`).join('')}
-    ${(S > 7 ? [] : inss).map(m => `<line x1="${x(m.t)}" x2="${x(m.t)}" y1="${B - 9}" y2="${B}" stroke="#8B7BD8" stroke-width="2.2" stroke-linecap="round"/><text x="${x(m.t) + 2}" y="${B - 11}" font-size="10" text-anchor="middle">💉</text>`).join('')}
+    ${(S > 7 ? [] : meals).map(m => `<line x1="${x(m.t)}" x2="${x(m.t)}" y1="${T}" y2="${B}" stroke="#B08D6E" stroke-width="1.5" stroke-dasharray="2 3"/><text x="${x(m.t)}" y="${T - 2}" font-size="${big ? 12 : 10}" text-anchor="middle">🍚</text>`).join('')}
+    ${(S > 7 ? [] : inss).map(m => { const ix = x(m.t), near = meals.some(q => Math.abs(x(q.t) - ix) < 16), iy = near ? T + 14 : T + 1, r = big ? 8.5 : 7.5;
+      return `<line x1="${ix}" x2="${ix}" y1="${iy}" y2="${B}" stroke="#7B66D9" stroke-width="2" opacity=".75"/>
+        <circle cx="${ix}" cy="${iy - 2}" r="${r}" fill="#7B66D9"/><text x="${ix}" y="${iy + (big ? 2 : 1.5)}" font-size="${big ? 10 : 9}" text-anchor="middle">💉</text>
+        ${big && m.v ? `<text x="${ix > Rr - 30 ? ix - r - 2 : ix + r + 2}" y="${iy + 1}" font-size="10" font-weight="800" fill="#7B66D9" text-anchor="${ix > Rr - 30 ? 'end' : 'start'}">${fmtU(m.v)}U</text>` : ''}`; }).join('')}
     ${rs.length > 1 ? `<polyline points="${pts}" fill="none" stroke="${FEATS.glu.color}" stroke-width="2" stroke-linejoin="round" opacity=".85"/>` : ''}
     ${rs.map(r => { const cx = x(r.t).toFixed(1), cy = y(r.v).toFixed(1), c = col(r), R = (big ? 5.5 : 4.5) - (S > 7 ? 1.5 : 0);
       return preTag(r.tag) ? `<circle cx="${cx}" cy="${cy}" r="${R}" fill="var(--card)" stroke="${c}" stroke-width="2.4"/>`
@@ -1254,15 +1290,20 @@ function gluChart(from, to, big) {
     ${rs.length ? '' : `<text x="${(L + Rr) / 2}" y="${(T + B) / 2 + 4}" font-size="12" fill="var(--mute)" text-anchor="middle">이 기간엔 혈당 기록이 없어요</text>`}
   </svg>`;
 }
+const rngTxt = (from, to) => { const a = new Date(from), b = new Date(to), md = d => `${d.getMonth() + 1}/${d.getDate()}`, hm = d => `${d.getHours()}:${pad2(d.getMinutes())}`;
+  return to - from < 864e5 * 1.5 && (to - from) % 864e5 ? `${md(a)} ${hm(a)} ~ ${md(a) === md(b) ? '' : md(b) + ' '}${hm(b)}` : `${md(a)} ~ ${md(b)}`; };
 function gluBlock(big) {
   const [from, to] = gluWindow(big), S = D.prefs.gspan || 1;
-  const rng = big ? `<div class="g-nav"><button data-gm="-1">‹</button><span>${shortWhen(from).replace(/ 오.*/, '')} ~ ${shortWhen(to).replace(/ 오.*/, '')}</span><button data-gm="1" ${GV.end ? '' : 'disabled'}>›</button></div>` : '<span></span>';
-  return `<div class="g-top">${rng}<div class="gseg">${GSPAN.map(([n, l]) => `<button data-gs="${n}" class="${n === S ? 'on' : ''}">${l}</button>`).join('')}</div></div>
-    ${gluChart(from, to, big)}
+  const rng = big ? `<div class="g-nav"><button data-gm="-1">‹</button><span id="grng">${rngTxt(from, to)}</span><button data-gm="1" ${GV.end ? '' : 'disabled'}>›</button></div>` : '<span></span>';
+  return `<div class="g-top">${rng}<div class="gseg">${GSPAN.map(([n, l]) => `<button data-gs="${n}" class="${n === S && !(big && GV.span) ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+    <div class="gwrap"${big ? ' id="gw"' : ''}>${gluChart(from, to, big)}</div>
+    ${big ? `<div class="g-zoom">${GV.span ? '<button id="gz0">↺ 원래 크기</button>' : '<span>🤏 두 손가락으로 벌리면 확대돼요</span>'}</div>` : ''}
     <div class="g-leg"><span><i class="o"></i>밥 먹기 전</span><span><i class="f"></i>밥 먹은 뒤</span><span><i class="m"></i>밥</span><span><i class="in"></i>인슐린</span><span><i class="z"></i>정상</span></div>`;
 }
 function bindGlu(redraw, big) {
-  app.querySelectorAll('[data-gs]').forEach(b => b.onclick = e => { e.stopPropagation(); D.prefs.gspan = +b.dataset.gs; save(); GV.end = 0; redraw(); });
+  app.querySelectorAll('[data-gs]').forEach(b => b.onclick = e => { e.stopPropagation(); D.prefs.gspan = +b.dataset.gs; save(); GV.end = 0; GV.span = 0; redraw(); });
+  $('#gz0') && ($('#gz0').onclick = () => { GV.span = 0; GV.end = 0; redraw(); });
+  bindZoom(redraw);
   app.querySelectorAll('[data-gm]').forEach(b => b.onclick = e => {
     e.stopPropagation(); const [from, to] = gluWindow(true), S = to - from;
     GV.end = to + S * +b.dataset.gm; if (GV.end >= Date.now()) GV.end = 0; redraw();
