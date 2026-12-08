@@ -62,6 +62,8 @@ function when(t, long) {
   return long ? `${d.getMonth() + 1}월 ${d.getDate()}일 (${w}) ${ap} ${hh}:${pad2(d.getMinutes())}`
               : `${d.getMonth() + 1}/${d.getDate()} ${ap} ${hh}:${pad2(d.getMinutes())}`;
 }
+const dayW = (t, long) => { const d = new Date(t), w = '일월화수목금토'[d.getDay()]; return long ? `${d.getMonth() + 1}월 ${d.getDate()}일 (${w})` : `${d.getMonth() + 1}/${d.getDate()} (${w})`; };
+const whenF = (f, t, long) => f === 'wt' ? dayW(t, long) : when(t, long);   // 몸무게는 날짜만
 function vibrate(ms) { try { A ? A.vibrate(ms) : navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
 let wake = null;
 function keepOn(on) {
@@ -1026,7 +1028,7 @@ function logHome(f) {
         ${gluBlock(false)}` : `<div class="big"><span class="n" style="color:${j ? COL[j[0]] : 'var(--ink)'}">${fmt(f, r.v)}</span><span class="u">${F.unit}</span>
           ${j ? `<span class="chip" style="color:${COL[j[0]]};background:${BG[j[0]]}">${j[1]}</span>` : ''}
           ${diff !== null && Math.abs(diff) >= .005 ? `<span class="chip">${diff > 0 ? '▲' : '▼'} ${fmt(f, Math.abs(diff))}${F.unit}</span>` : ''}</div>
-        <div class="mute" style="margin-top:6px">${when(r.t)}${r.src === 'hosp' ? ' · 🏥 병원에서 잼' : ''}${r.tag ? ' · ' + esc(r.tag) : ''}</div>
+        <div class="mute" style="margin-top:6px">${whenF(f, r.t)}${r.src === 'hosp' ? ' · 🏥 병원에서 잼' : ''}${r.tag ? ' · ' + esc(r.tag) : ''}</div>
         ${j && j[2] ? `<div class="advice" style="color:${COL[j[0]]}">${j[2]}</div>` : ''}
         ${miniChart(f, rs.slice(-14))}`)
       : `<div style="font-size:17px;font-weight:700">아직 기록이 없어요</div><div class="mute">아래 단추로 적어보세요</div>`}
@@ -1090,9 +1092,9 @@ const mealLog = (after, i) => timeSheet('meal', after, i);
 // ---- 날짜·시간 고르기 (작은 달력 + 동그란 시계) ----
 const IC_CLOCK = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 const IC_CAL = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
-function dtField(id, label, t) {
+function dtField(id, label, t, dateOnly) {
   return `<div class="when dt" data-dt="${id}"><span>${label}</span>
-    <div class="dt-row"><button type="button" class="dt-c" data-p="d">${IC_CAL}<b></b></button><button type="button" class="dt-c" data-p="t">${IC_CLOCK}<b></b></button></div>
+    <div class="dt-row${dateOnly ? ' one' : ''}"><button type="button" class="dt-c" data-p="d">${IC_CAL}<b></b></button>${dateOnly ? '' : `<button type="button" class="dt-c" data-p="t">${IC_CLOCK}<b></b></button>`}</div>
     <div class="dt-pan"></div><input type="hidden" id="${id}" value="${isoLoc(t)}"></div>`;
 }
 function bindDt(id) {
@@ -1102,8 +1104,8 @@ function bindDt(id) {
   const W = '일월화수목금토', ap = d => d.getHours() < 12 ? '오전' : '오후', h12 = d => d.getHours() % 12 || 12;
   const chips = () => {
     cD.querySelector('b').textContent = `${v.getMonth() + 1}월 ${v.getDate()}일 (${W[v.getDay()]})`;
-    cT.querySelector('b').textContent = `${ap(v)} ${h12(v)}:${pad2(v.getMinutes())}`;
-    cD.classList.toggle('on', open === 'd'); cT.classList.toggle('on', open === 't');
+    if (cT) cT.querySelector('b').textContent = `${ap(v)} ${h12(v)}:${pad2(v.getMinutes())}`;
+    cD.classList.toggle('on', open === 'd'); cT && cT.classList.toggle('on', open === 't');
     inp.value = isoLoc(+v);
   };
   const calPane = () => {
@@ -1120,7 +1122,8 @@ function bindDt(id) {
       <div class="dc-w">${[...W].map(c => `<i>${c}</i>`).join('')}</div><div class="dc-g">${g}</div></div>`;
     pan.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { vm = new Date(y, m + +b.dataset.mv, 1); calPane(); });
     pan.querySelectorAll('[data-day]').forEach(b => b.onclick = () => {
-      v = new Date(y, m, +b.dataset.day, v.getHours(), v.getMinutes()); open = 't'; chips(); clockPane(); vibrate(10);
+      v = new Date(y, m, +b.dataset.day, v.getHours(), v.getMinutes()); vibrate(10);
+      if (cT) { open = 't'; chips(); clockPane(); } else { open = ''; pan.innerHTML = ''; chips(); }
     });
   };
   const clockPane = () => {
@@ -1175,7 +1178,7 @@ function bindDt(id) {
     hands(true);
   };
   const show = p => { open = open === p ? '' : p; if (open === 'd') { vm = new Date(v.getFullYear(), v.getMonth(), 1); calPane(); } else if (open === 't') clockPane(); else pan.innerHTML = ''; chips(); };
-  cD.onclick = () => show('d'); cT.onclick = () => show('t');
+  cD.onclick = () => show('d'); if (cT) cT.onclick = () => show('t');
   chips();
 }
 // 인슐린 주사기 그림: 적은 U만큼 약이 차고 밀대가 따라 움직임 (비어 있으면 1U 예시)
@@ -1316,7 +1319,7 @@ function addLog(f, past, after, edit) {
   if (er) past = true;
   const tags = f === 'glu' ? ['밥 먹기 전', '밥 먹은 뒤', '인슐린 전'] : [];
   openSheet(`<h2>${er ? '✏️ ' + F.short + ' 고치기' : featIc(f) + ' ' + (past ? '지난 ' + F.short + ' 넣기' : F.name + ' 적기')}</h2>
-    ${past ? dtField('lt', '언제 기록인가요?', er ? er.t : Date.now()) : ''}
+    ${past ? dtField('lt', f === 'wt' ? '언제 쟀나요?' : '언제 기록인가요?', er ? er.t : Date.now(), f === 'wt') : ''}
     ${f === 'wt' ? `<div class="seg2" id="wm"><button data-m="0">⚖️ 혼자 재기</button><button data-m="1">🤗 안고 재기</button></div>
       <div id="hold" hidden>
         <div class="hrow"><span>함께 잰 무게</span><input id="wa" type="text" inputmode="decimal" placeholder="예: 65.4" autocomplete="off"><em>kg</em></div>
@@ -1387,7 +1390,7 @@ function logRecords(f) {
     if (k === 'meal') return `<div class="rec" data-k="meal" data-i="${i}"><i style="background:#B08D6E"></i><span>${when(r.t)} <small class="mute">🍚 밥</small></span><b style="color:#B08D6E">🍚</b></div>`;
     const j = judge(f, r.v);
     return `<div class="rec" data-i="${i}"><i style="background:${r.src === 'hosp' ? '#2F6FB0' : j ? COL[j[0]] : F.color}"></i>
-      <span>${when(r.t)}${r.src === 'hosp' ? ' <small class="hosp">🏥 병원</small>' : ''}${r.tag ? ` <small class="mute">${esc(r.tag)}</small>` : glu ? ' <small class="need">밥 전·후?</small>' : ''}</span><b style="color:${j ? COL[j[0]] : 'var(--ink)'}">${fmt(f, r.v)}</b></div>`;
+      <span>${whenF(f, r.t)}${r.src === 'hosp' ? ' <small class="hosp">🏥 병원</small>' : ''}${r.tag ? ` <small class="mute">${esc(r.tag)}</small>` : glu ? ' <small class="need">밥 전·후?</small>' : ''}</span><b style="color:${j ? COL[j[0]] : 'var(--ink)'}">${fmt(f, r.v)}</b></div>`;
   };
   app.innerHTML = `
   <div class="bar"><button class="ib" id="back">‹</button><h1>${F.name} 기록</h1></div>
@@ -1409,7 +1412,7 @@ function logRecords(f) {
     const big = k === 'ins' ? `<div class="n" style="font-size:52px">💉</div><div class="s">인슐린 주사${r.v ? ' · ' + fmtU(r.v) + 'U' : ''}</div>`
       : k === 'meal' ? `<div class="n" style="font-size:52px">🍚</div><div class="s">밥 먹은 시간</div>`
       : `<div class="n" style="font-size:52px">${fmt(f, r.v)}</div><div class="s">${F.unit}${r.tag ? ' · ' + esc(r.tag) : ''}</div>${r.src === 'hosp' ? `<div class="hosp-l">🏥 ${esc(r.h || '병원')}에서 잰 몸무게</div>` : ''}`;
-    openSheet(`<div class="shd"><h2>${when(r.t, true)}</h2><button class="pen" id="re" aria-label="고치기">✏️</button></div>
+    openSheet(`<div class="shd"><h2>${k ? when(r.t, true) : whenF(f, r.t, true)}</h2><button class="pen" id="re" aria-label="고치기">✏️</button></div>
       <div class="res">${big}</div>
       ${glu && !k && !r.tag ? `<div class="need-box">밥 먹기 전인지 뒤인지 아직 몰라요.<br>✏️ 를 눌러 정해주세요</div>` : ''}
       <button class="cta light" id="rd">지우기</button>`);

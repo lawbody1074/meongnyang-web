@@ -392,3 +392,4 @@ button.rec.exr b{color:var(--navy);font-size:14px}
 .gseg button{white-space:nowrap}
 .g-nav span{white-space:nowrap;font-size:12.5px}
 .g-top{flex-wrap:nowrap}
+.dt-row.one{grid-template-columns:1fr}
