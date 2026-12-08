@@ -440,8 +440,8 @@ function recordText() {
 function sendRecords() {
   openSheet(`<h2>📤 기록 병원으로 보내기</h2>
     <div class="mute" style="margin-top:-6px">${esc(D.pet.name)}의 기록을 어떻게 보낼까요?</div>
-    <button class="pick" id="rK"><span>💬</span><b>카톡으로 보내기<small>보낼 내용부터 미리 보여드려요</small></b><i class="go">미리보기 ›</i></button>
-    <button class="pick" id="rQ"><span>📋</span><b>QR로 보여주기<small>QR이 뜨면 병원 직원이 찍어요</small></b><i class="go">QR 띄우기 ›</i></button>
+    <button class="pick" id="rK"><span>💬</span><b>카톡으로 보내기</b><i class="go">미리보기 ›</i></button>
+    <button class="pick" id="rQ"><span>📋</span><b>QR로 보여주기</b><i class="go">미리보기 ›</i></button>
     <button class="cta light" data-close>닫기</button>`);
   $('#rK').onclick = () => kakaoPreview(recordText());
   $('#rQ').onclick = showRecordQR;
