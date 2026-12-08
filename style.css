@@ -172,7 +172,7 @@ body.dark .bar{background:#3A2620}
 body.dark .toast{background:rgba(243,230,222,.95);color:#2A1C18}
 /* 글자 크게 */
 body.big{font-size:112%}
-body.big #app{zoom:1.1}
+body.big #app{zoom:1.1;width:calc(100vw / 1.1);max-width:400px;margin-left:max(0px, calc((100vw - 440px) / 2.2))}
 /* 수면 호흡수 아이콘 (자는 강아지) */
 .bar .mode{background:none;border:2px solid rgba(255,255,255,.9);overflow:hidden;padding:0}
 .bar .mode img{width:100%;height:100%;display:block}
