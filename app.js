@@ -225,32 +225,10 @@ function chartWindow(rs, n = 14) {
 }
 
 // ================= 아이 사진·고르기 =================
-// 기본 아이 그림 (사진이 없을 때)
-const AV_DOG = `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#FFE3CF"/>
-  <path d="M22 34 C14 40 12 60 20 68 C26 72 31 64 31 54 C31 44 30 36 22 34 Z" fill="#C98552"/>
-  <path d="M78 34 C86 40 88 60 80 68 C74 72 69 64 69 54 C69 44 70 36 78 34 Z" fill="#C98552"/>
-  <ellipse cx="50" cy="56" rx="27" ry="26" fill="#FFF4E6"/>
-  <path d="M50 30 C40 30 33 36 31 44 C37 40 44 39 50 41 C56 39 63 40 69 44 C67 36 60 30 50 30 Z" fill="#E7A86F"/>
-  <circle cx="40" cy="54" r="3.6" fill="#3B2A23"/><circle cx="60" cy="54" r="3.6" fill="#3B2A23"/>
-  <circle cx="41.2" cy="52.8" r="1.2" fill="#fff"/><circle cx="61.2" cy="52.8" r="1.2" fill="#fff"/>
-  <ellipse cx="50" cy="63" rx="4.6" ry="3.4" fill="#3B2A23"/>
-  <path d="M50 66 v3 M50 69 q-4 4 -8 1 M50 69 q4 4 8 1" stroke="#3B2A23" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-  <circle cx="33" cy="63" r="3.6" fill="#FFB0A0" opacity=".6"/><circle cx="67" cy="63" r="3.6" fill="#FFB0A0" opacity=".6"/></svg>`;
-const AV_CAT = `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#FFE6EC"/>
-  <path d="M24 46 L27 20 L44 33 Z" fill="#9AA3B5"/><path d="M76 46 L73 20 L56 33 Z" fill="#9AA3B5"/>
-  <path d="M28 40 L29.5 26 L39 33 Z" fill="#FFC2CF"/><path d="M72 40 L70.5 26 L61 33 Z" fill="#FFC2CF"/>
-  <ellipse cx="50" cy="56" rx="28" ry="25" fill="#C3CAD8"/>
-  <path d="M43 33 q2 6 0 10 M50 31 v11 M57 33 q-2 6 0 10" stroke="#8E98AC" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-  <ellipse cx="50" cy="65" rx="13" ry="9.5" fill="#F4F5F9"/>
-  <ellipse cx="39" cy="54" rx="3.4" ry="4.2" fill="#3B2A23"/><ellipse cx="61" cy="54" rx="3.4" ry="4.2" fill="#3B2A23"/>
-  <circle cx="40.2" cy="52.5" r="1.2" fill="#fff"/><circle cx="62.2" cy="52.5" r="1.2" fill="#fff"/>
-  <path d="M47 61 h6 l-3 3 z" fill="#F08AA0"/>
-  <path d="M50 64 q-3 4 -6 2 M50 64 q3 4 6 2" stroke="#3B2A23" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-  <path d="M30 61 l-10 -2 M30 65 l-10 2 M70 61 l10 -2 M70 65 l10 2" stroke="#8E98AC" stroke-width="1.3" stroke-linecap="round"/>
-  <circle cx="32" cy="64" r="3.2" fill="#FFB0C0" opacity=".55"/><circle cx="68" cy="64" r="3.2" fill="#FFB0C0" opacity=".55"/></svg>`;
+// 기본 아이 그림 (사진이 없을 때): 앱 아이콘의 강아지·고양이 얼굴 (av-dog.png, av-cat.png)
 function avatar(p, size) {
   return p.photo ? `<img class="av" src="${p.photo}" style="width:${size}px;height:${size}px" alt="">`
-    : `<span class="av av-d" style="width:${size}px;height:${size}px">${p.cat ? AV_CAT : AV_DOG}</span>`;
+    : `<img class="av av-d" src="${p.cat ? 'av-cat.png' : 'av-dog.png'}" style="width:${size}px;height:${size}px" alt="">`;
 }
 // 아직 아무것도 안 넣은 상태 (한 마리, 기본 이름, 사진 없음) → 바로 아이 정보 입력
 const petUnset = () => D.pets.length === 1 && D.pets[0].name === '우리 아이' && !D.pets[0].photo;
