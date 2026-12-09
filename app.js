@@ -497,6 +497,21 @@ function hospitalSet(offer) {
 }
 // 카톡으로 갔다가 돌아오면: 병원 창이 열려 있으면 복사한 링크 확인
 window.__mncResume = () => { if (hospOpen && !sheet.hidden) setTimeout(hospOpen, 300); };
+// 30분 넘게 안 쓰다 돌아오면 홈으로 (열린 창·재던 측정 정리, 오늘 날짜로 새로 그리기)
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { hiddenAt = Date.now(); return; }
+  if (!hiddenAt || Date.now() - hiddenAt < 30 * 6e4) return;
+  hiddenAt = 0;
+  if (cropOpen) cropOpen();
+  if (!drawer.hidden) closeDrawer();
+  if (!sheet.hidden) { onSheetClose = null; closeSheet(); }
+  if (cleanup) { cleanup(); cleanup = null; }
+  document.body.classList.remove('night');
+  CAL.sel = ''; CAL.m = null; GV.end = 0; GV.span = 0;
+  home(); scrollTo(0, 0);
+  if (history.state?.s !== 'home') history.pushState({ s: 'home' }, '');
+});
 // 카톡 '공유 → 멍냥체크'로 받은 병원 링크
 function takeShared() {
   let t = ''; try { t = A && A.takeShared ? A.takeShared() : ''; } catch (e) {}
