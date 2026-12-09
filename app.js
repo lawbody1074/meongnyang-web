@@ -255,7 +255,7 @@ function petEdit(i) {
     <input type="text" id="sName" value="${esc(p.name === '우리 아이' ? '' : p.name)}" placeholder="이름을 적어주세요" enterkeyhint="done" autocomplete="off">
     <div class="after-name">
       <button class="cta" id="sOk">저장</button>
-      ${i >= 0 && D.pets.length > 1 ? '<button class="linkbtn" id="sDel">이 아이 지우기</button>' : ''}</div>`);
+      ${i >= 0 && D.pets.length > 1 ? '<button class="linkbtn" id="sDel">정보 삭제</button>' : ''}</div>`);
   // 이름 적는 동안: 이름칸이 키보드 바로 위에 오도록 아래 단추는 잠깐 숨김, 키보드 '완료'로 마침
   const nm = $('#sName');
   nm.onfocus = () => sheetCard.classList.add('typing');
