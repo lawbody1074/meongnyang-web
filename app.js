@@ -1243,7 +1243,7 @@ const IC_CLOCK = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" st
 const IC_CAL = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
 function dtField(id, label, t, dateOnly, quick) {
   return `<div class="when dt" data-dt="${id}"><span>${label}</span>
-    ${quick ? `<div class="dt-q"><button type="button" class="dt-now on">⚡ ${quick}</button><button type="button" class="dt-pk">🕘 시간 고르기</button></div>` : ''}
+    ${quick ? `<div class="dt-q"><button type="button" class="dt-now">${quick}</button><button type="button" class="dt-pk">🕘 시간 고르기</button></div>` : ''}
     <div class="dt-row${dateOnly ? ' one' : ''}"${quick ? ' hidden' : ''}><button type="button" class="dt-c" data-p="d">${IC_CAL}<b></b></button>${dateOnly ? '' : `<button type="button" class="dt-c" data-p="t">${IC_CLOCK}<b></b></button>`}</div>
     <div class="dt-pan"></div><input type="hidden" id="${id}" value="${isoLoc(t)}"${quick ? ' data-quick="1"' : ''}></div>`;
 }
