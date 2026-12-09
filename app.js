@@ -701,20 +701,20 @@ function petBreathe() {
 }
 
 function tapMode(el) {
-  let dur = D.prefs.dur, taps = [], startAt = 0, timer = null, done = false;
+  let dur = 30, taps = [], startAt = 0, timer = null, done = false;   // 열 때마다 기본 30초
   el.innerHTML = `
-    <div class="trow"><span class="hint" style="text-align:left">숨 쉴 때마다 톡</span><button class="pill" id="dur">${dur}초 ▾</button></div>
+    <div class="trow"><span class="hint" style="text-align:left">숨 쉴 때마다 톡</span><div class="durs">${[10, 20, 30, 60].map(v => `<button data-dur="${v}" class="${v === dur ? 'on' : ''}">${v}초</button>`).join('')}</div></div>
     <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" class="rt"/><circle cx="50" cy="50" r="45" class="rp" id="rp" pathLength="100" stroke-dasharray="0 100"/></svg>
       <div class="timer" id="tm">${dur}</div></div>
     <div class="count" id="ct">0번</div>
     ${petSVG(D.pet.cat)}
     <div class="pad" id="pad">톡</div>`;
   const tm = $('#tm'), ct = $('#ct'), pad = $('#pad');
-  $('#dur').onclick = () => {
-    if (startAt) return;
-    dur = dur === 10 ? 30 : dur === 30 ? 60 : 10; D.prefs.dur = dur; save();
-    $('#dur').textContent = dur + '초 ▾'; tm.textContent = dur;
-  };
+  el.querySelectorAll('[data-dur]').forEach(b => b.onclick = () => {
+    if (startAt) return toast('재는 중에는 바꿀 수 없어요');
+    dur = +b.dataset.dur; vibrate(8);
+    el.querySelectorAll('[data-dur]').forEach(x => x.classList.toggle('on', x === b)); tm.textContent = dur;
+  });
   const est = () => { const n = taps.length; if (n < 3) return -1; const sp = (taps[n - 1] - taps[0]) / 1000; return sp > 0 ? Math.round((n - 1) * 60 / sp) : -1; };
   const irregular = () => {
     const n = taps.length; if (n < 5) return false;
