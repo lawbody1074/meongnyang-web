@@ -117,7 +117,7 @@ function home() {
   const r = last(), a = avg7();
   app.innerHTML = `
   <div class="bar"><button class="ib" id="menu" aria-label="메뉴">☰</button>
-    <span class="mode" title="${FEATS[f].name}">${f === 'breath' ? '<img src="ic-sleep.png" alt="">' : f === 'heart' ? IC_HEART : f === 'wt' ? IC_SCALE : FEATS[f].ic}</span><b class="mname">${FEATS[f].short}</b><span style="flex:1"></span>
+    <span class="mode" title="${FEATS[f].name}">${f === 'breath' ? '<img src="ic-sleep.png" alt="">' : f === 'heart' ? IC_HEART : f === 'wt' ? IC_SCALE : f === 'glu' ? IC_DROP : FEATS[f].ic}</span><b class="mname">${FEATS[f].short}</b><span style="flex:1"></span>
     <button class="who" id="who">${avatar(D.pet, 34)}<b>${esc(D.pet.name)}</b><i>▾</i></button></div>
   <div class="body">
     ${f === 'heart' ? heartHome() : f !== 'breath' ? logHome(f) : `<div class="card" id="lastCard">
@@ -1035,6 +1035,11 @@ const IC_HEART = `<svg class="ic-ht" viewBox="0 0 64 60"><defs>
   <path d="M32 56 C29 53 6 39 4 22 C2.5 10 11 3 19.5 3 C25.5 3 29.5 6.5 32 11 C34.5 6.5 38.5 3 44.5 3 C53 3 61.5 10 60 22 C58 39 35 53 32 56 Z" fill="url(#htg)" stroke="#5A1418" stroke-width="3.4" stroke-linejoin="round"/>
   <path d="M14 13 C10 16 9.5 22 11.5 27" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".55"/>
   <path d="M38 50 C46 44 53 36 55 27" fill="none" stroke="#A92A34" stroke-width="3" stroke-linecap="round" opacity=".35"/></svg>`;
+// 혈당: 테두리 있는 피 방울
+const IC_DROP = `<svg class="ic-dr" viewBox="0 0 40 52"><defs>
+  <linearGradient id="drg" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#FF6F8A"/><stop offset=".6" stop-color="#E8355A"/><stop offset="1" stop-color="#B81E45"/></linearGradient></defs>
+  <path d="M20 3 C20 3 5 21 5 33 C5 42 11.7 48.5 20 48.5 C28.3 48.5 35 42 35 33 C35 21 20 3 20 3 Z" fill="url(#drg)" stroke="#5A1424" stroke-width="3.2" stroke-linejoin="round"/>
+  <path d="M12.5 31 C12 36 14 40 17.5 42" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" opacity=".6"/></svg>`;
 // 몸무게: 체중계 라인 아이콘
 const IC_SCALE = `<svg class="ic-sc" viewBox="3.5 4.5 41 40"><defs>
   <linearGradient id="scg" x1="0" y1="0" x2=".2" y2="1"><stop offset="0" stop-color="#7FD3B0"/><stop offset="1" stop-color="#3F9A78"/></linearGradient></defs>
@@ -1045,7 +1050,7 @@ const IC_SCALE = `<svg class="ic-sc" viewBox="3.5 4.5 41 40"><defs>
   <path d="M24 21 l4 -5.5" stroke="#E5533D" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="21" r="1.8" fill="#1F5E47"/>
   <rect x="13" y="32" width="7" height="4" rx="2" fill="#1F5E47" opacity=".55"/><rect x="28" y="32" width="7" height="4" rx="2" fill="#1F5E47" opacity=".55"/></svg>`;
 const ALARM_FEATS = ['breath', 'glu'];
-const featIc = (f, cls = 'fic') => f === 'breath' ? IC_SLEEP : f === 'heart' ? `<span class="${cls}">${IC_HEART}</span>` : f === 'wt' ? `<span class="${cls}">${IC_SCALE}</span>` : `<span class="${cls}">${FEATS[f].ic}</span>`;
+const featIc = (f, cls = 'fic') => f === 'breath' ? IC_SLEEP : f === 'heart' ? `<span class="${cls}">${IC_HEART}</span>` : f === 'wt' ? `<span class="${cls}">${IC_SCALE}</span>` : f === 'glu' ? `<span class="${cls}">${IC_DROP}</span>` : `<span class="${cls}">${FEATS[f].ic}</span>`;
 const logs = f => { const p = D.pet; p.logs = p.logs || {}; return (p.logs[f] = p.logs[f] || []); };
 function setFeat(f) { CAL.sel = ''; CAL.m = null; GV.end = 0; GV.span = 0; D.prefs.feat = MENU.includes(f) ? f : 'breath'; save(); paintFeat(); }
 function paintFeat() { document.body.style.setProperty('--navy', FEATS[D.prefs.feat || 'breath'].color); }
@@ -1122,7 +1127,7 @@ function allEvents() {   // 모든 기록을 한 줄씩 (일기장·달력용)
   (D.exams || []).forEach(x => { const t = new Date((x.d || '') + 'T12:00').getTime(); if (t) E.push({ t, k: 'heart', txt: '심장검사' + (x.h ? ' · ' + x.h : ''), v: '', day: 1 }); });
   return E.sort((a, b) => b.t - a.t);
 }
-const evIc = k => k === 'breath' ? '<img src="ic-sleep.png" alt="">' : k === 'wt' ? IC_SCALE : k === 'heart' ? IC_HEART : { glu: '🩸', ins: '💉', meal: '🍚' }[k];
+const evIc = k => k === 'breath' ? '<img src="ic-sleep.png" alt="">' : k === 'wt' ? IC_SCALE : k === 'heart' ? IC_HEART : k === 'glu' ? IC_DROP : { ins: '💉', meal: '🍚' }[k];
 function petSummary(tab) {
   cur = 'sum'; if (tab) SUM.tab = tab;
   const p = D.pet, L = f => p.logs?.[f] || [], now = Date.now(), day = 864e5;
@@ -1137,7 +1142,7 @@ function petSummary(tab) {
     const cnt = k => today.filter(e => e.k === k).length;
     body = `<div class="sm-grid">
       ${tile('breath', '<img src="ic-sleep.png" alt="">', '수면 호흡수', lb ? `<div class="n">${lb.bpm}<small>회/분</small><span class="chip lv${level(lb.bpm)}">${SHORT[level(lb.bpm)]}</span></div>` : '<div class="n e">–</div>', lb ? `${avg ? '7일 평균 ' + avg + ' · ' : ''}${shortWhen(lb.t).split(' ')[0]}` : '', sparkSVG(rb.slice(-10).map(r => r.bpm), FCOL.breath))}
-      ${tile('glu', '🩸', '혈당', lg ? `<div class="n" style="color:${COL[judge('glu', lg.v)[0]]}">${fmt('glu', lg.v)}<small>mg/dL</small></div>` : '<div class="n e">–</div>', lg ? (gluNote(lg) || shortWhen(lg.t)) : '', sparkSVG(g.slice(-10).map(r => r.v), FCOL.glu))}
+      ${tile('glu', IC_DROP, '혈당', lg ? `<div class="n" style="color:${COL[judge('glu', lg.v)[0]]}">${fmt('glu', lg.v)}<small>mg/dL</small></div>` : '<div class="n e">–</div>', lg ? (gluNote(lg) || shortWhen(lg.t)) : '', sparkSVG(g.slice(-10).map(r => r.v), FCOL.glu))}
       ${tile('wt', IC_SCALE, '몸무게', lw ? `<div class="n">${fmt('wt', lw.v)}<small>kg</small></div>` : '<div class="n e">–</div>', lw ? (wOld ? `한 달 전보다 ${lw.v - wOld.v >= 0 ? '+' : ''}${fmt('wt', +(lw.v - wOld.v).toFixed(2))}` : dayW(lw.t)) : '', sparkSVG(w.slice(-10).map(r => r.v), FCOL.wt))}
       ${tile('heart', IC_HEART, '심장검사', ex ? `<div class="n" style="font-size:19px;margin-top:8px">${esc((ex.d || '').slice(5).replace('-', '/'))}</div>` : '<div class="n e">–</div>', ex ? esc(ex.h || '') : '')}
     </div>

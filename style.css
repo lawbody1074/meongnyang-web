@@ -484,3 +484,8 @@ button.rec.exr b{color:var(--navy);font-size:14px}
 .durs{display:flex;background:rgba(255,255,255,.08);border-radius:12px;padding:3px;gap:2px}
 .durs button{padding:7px 10px;border-radius:9px;font-size:14.5px;font-weight:800;color:rgba(255,255,255,.6)}
 .durs button.on{background:#fff;color:var(--navy)}
+.ic-dr{width:20px;height:26px;display:block}
+.bar .mode .ic-dr{width:17px;height:22px}
+.dr-it.main span .ic-dr{width:21px;height:27px}
+.cta .fic .ic-dr{width:17px;height:22px}
+.sm-t .dot .ic-dr,.sm-r .ic .ic-dr{width:14px;height:18px}
