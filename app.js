@@ -1241,7 +1241,7 @@ function timeSheet(kind, after, idx) {   // kind: 'ins' | 'meal'
   const L = logs(kind), r = idx != null ? L[idx] : null, now = isoLoc(Date.now());
   const ins = kind === 'ins';
   openSheet(`<h2>${r ? '✏️ ' : ''}${ins ? '💉 인슐린' : '🍚 밥'} ${r ? '고치기' : '적기'}</h2>
-    ${dtField('it', ins ? '언제 주사했나요?' : '언제 먹었나요?', r ? r.t : Date.now())}
+    ${dtField('it', ins ? '언제 주사했나요?' : '언제 먹었나요?', r ? r.t : Date.now(), false, r ? '' : ins ? '방금 했어요' : '방금 먹었어요')}
     ${ins ? `<div class="numin"><input id="iu" type="text" inputmode="decimal" placeholder="예: 2 (안 적어도 돼요)" autocomplete="off" enterkeyhint="done" value="${r && r.v ? fmtU(r.v) : ''}"><span>U</span></div>${SYRINGE}` : ''}
     <button class="cta" id="iok">저장</button>`);
   const iu = $('#iu'); bindDt('it');
@@ -1253,7 +1253,7 @@ function timeSheet(kind, after, idx) {   // kind: 'ins' | 'meal'
   }
   $('#iok').onpointerdown = e => e.preventDefault();
   $('#iok').onclick = () => {
-    const t = Math.min(Date.now(), new Date($('#it').value).getTime() || Date.now()), o = { t };
+    const t = $('#it').dataset.quick ? Date.now() : Math.min(Date.now(), new Date($('#it').value).getTime() || Date.now()), o = { t };
     if (ins) { const u = parseFloat(iu.value.replace(',', '.')); o.v = isFinite(u) && u > 0 ? u : 0; }
     if (r) L[idx] = o; else L.push(o);
     L.sort((a, b) => a.t - b.t); save();
@@ -1266,10 +1266,11 @@ const mealLog = (after, i) => timeSheet('meal', after, i);
 // ---- 날짜·시간 고르기 (작은 달력 + 동그란 시계) ----
 const IC_CLOCK = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 const IC_CAL = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
-function dtField(id, label, t, dateOnly) {
+function dtField(id, label, t, dateOnly, quick) {
   return `<div class="when dt" data-dt="${id}"><span>${label}</span>
-    <div class="dt-row${dateOnly ? ' one' : ''}"><button type="button" class="dt-c" data-p="d">${IC_CAL}<b></b></button>${dateOnly ? '' : `<button type="button" class="dt-c" data-p="t">${IC_CLOCK}<b></b></button>`}</div>
-    <div class="dt-pan"></div><input type="hidden" id="${id}" value="${isoLoc(t)}"></div>`;
+    ${quick ? `<div class="dt-q"><button type="button" class="dt-now on">⚡ ${quick}</button><button type="button" class="dt-pk">🕘 시간 고르기</button></div>` : ''}
+    <div class="dt-row${dateOnly ? ' one' : ''}"${quick ? ' hidden' : ''}><button type="button" class="dt-c" data-p="d">${IC_CAL}<b></b></button>${dateOnly ? '' : `<button type="button" class="dt-c" data-p="t">${IC_CLOCK}<b></b></button>`}</div>
+    <div class="dt-pan"></div><input type="hidden" id="${id}" value="${isoLoc(t)}"${quick ? ' data-quick="1"' : ''}></div>`;
 }
 function bindDt(id) {
   const box = sheetCard.querySelector(`[data-dt="${id}"]`), inp = box.querySelector('input[type=hidden]'), pan = box.querySelector('.dt-pan');
@@ -1354,6 +1355,18 @@ function bindDt(id) {
   const show = p => { open = open === p ? '' : p; if (open === 'd') { vm = new Date(v.getFullYear(), v.getMonth(), 1); calPane(); } else if (open === 't') clockPane(); else pan.innerHTML = ''; chips(); };
   cD.onclick = () => show('d'); if (cT) cT.onclick = () => show('t');
   chips();
+  // '방금 했어요 | 시간 고르기' → 시간 고르기를 누르면 그 버튼이 두 칸(날짜·시간)으로 갈라지며 나타남
+  const q = box.querySelector('.dt-q');
+  if (q) {
+    q.querySelector('.dt-now').onclick = () => vibrate(8);
+    q.querySelector('.dt-pk').onclick = () => {
+      vibrate(8); q.classList.add('go');
+      setTimeout(() => {
+        q.remove(); delete inp.dataset.quick; v = new Date(); chips();
+        const row = box.querySelector('.dt-row'); row.hidden = false; row.classList.add('split');
+      }, 230);
+    };
+  }
 }
 // 인슐린 주사기 그림 (병원에서 쓰는 1mL = 100U 인슐린 주사기 모양): 적은 U만큼 약이 차고 고무마개가 따라 움직임
 const SYR = { n: 100, x0: 40, x1: 270 };

@@ -464,3 +464,15 @@ button.rec.exr b{color:var(--navy);font-size:14px}
 .sm-tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:700;color:var(--mute);padding:6px 0;border-radius:12px}
 .sm-tabs button span{font-size:19px;line-height:1}
 .sm-tabs button.on{color:var(--navy);background:var(--soft)}
+/* 방금 했어요 | 시간 고르기 → 갈라지며 날짜·시간 */
+.dt-q{display:flex;gap:8px;height:50px}
+.dt-q button{flex:1;min-width:0;border-radius:12px;font-size:15.5px;font-weight:800;border:1.5px solid var(--line);background:var(--card);color:var(--ink);white-space:nowrap;overflow:hidden;transition:flex .23s ease,opacity .2s ease,padding .23s ease,margin .23s ease,border-width .23s}
+.dt-q .dt-now.on{border-color:var(--navy);color:var(--navy);background:var(--soft)}
+.dt-q.go .dt-now{flex:0 0 0;opacity:0;padding:0;border-width:0;margin-right:-8px}
+.dt-q.go .dt-pk{flex:1;color:var(--mute)}
+.dt-row.split .dt-c:first-child{animation:dtL .32s cubic-bezier(.2,.9,.3,1.2) both}
+.dt-row.split .dt-c:last-child{animation:dtR .32s cubic-bezier(.2,.9,.3,1.2) both}
+.dt-row.one.split .dt-c{animation:dtPop .3s ease both}
+@keyframes dtL{from{transform:translateX(52%) scaleX(.6);opacity:.4}to{transform:none;opacity:1}}
+@keyframes dtR{from{transform:translateX(-52%) scaleX(.6);opacity:.4}to{transform:none;opacity:1}}
+@keyframes dtPop{from{transform:scale(.9);opacity:.4}to{transform:none;opacity:1}}
