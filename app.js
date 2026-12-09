@@ -556,7 +556,7 @@ const rangeTxt = () => RANGE.from ? `${dayW(RANGE.from)}부터 지금까지` : '
 function sendRecords() {
   const t0 = RANGE.from || new Date(new Date().setHours(0, 0, 0, 0) - 29 * 864e5).getTime();
   openSheet(`<h2>📤 기록 병원으로 보내기</h2>
-    <div class="seg2" id="rg"><button data-r="all" class="${RANGE.from ? '' : 'on'}">전체</button><button data-r="from" class="${RANGE.from ? 'on' : ''}">날짜부터 지금까지</button></div>
+    <div class="seg2" id="rg"><button data-r="all" class="${RANGE.from ? '' : 'on'}">전체</button><button data-r="from" class="${RANGE.from ? 'on' : ''}">일부만</button></div>
     <div id="rgd"${RANGE.from ? '' : ' hidden'}>${dtField('rf', '언제부터 보낼까요?', t0, true)}</div>
     <button class="pick" id="rK"><span>💬</span><b>카톡으로 보내기</b><i class="go">미리보기 ›</i></button>
     <button class="pick" id="rQ"><span>📋</span><b>QR로 보여주기</b><i class="go">미리보기 ›</i></button>
