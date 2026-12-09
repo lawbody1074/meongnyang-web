@@ -1180,7 +1180,7 @@ function petSummary(tab) {
   app.innerHTML = `
   <div class="bar" style="background:var(--navy)"><button class="ib" id="back">‹</button><h1>${esc(p.name)} 기록 모아보기</h1></div>
   <div class="body sm-body">${head}${body}</div>
-  <nav class="sm-tabs">${[['a', '▦', '한눈에'], ['c', '📅', '건강 수첩'], ['b', '📖', '일기장']].map(([k, i, l]) => `<button data-tab="${k}" class="${SUM.tab === k ? 'on' : ''}"><span>${i}</span>${l}</button>`).join('')}</nav>`;
+  <nav class="sm-tabs">${[['a', '<svg viewBox="0 0 24 24" width="21" height="21"><rect x="3" y="3" width="8" height="8" rx="2.2" fill="#F08A6A"/><rect x="13" y="3" width="8" height="8" rx="2.2" fill="#F5B53D"/><rect x="3" y="13" width="8" height="8" rx="2.2" fill="#4FB287"/><rect x="13" y="13" width="8" height="8" rx="2.2" fill="#E06A92"/></svg>', '한눈에'], ['c', '📅', '건강 수첩'], ['b', '📖', '일기장']].map(([k, i, l]) => `<button data-tab="${k}" class="${SUM.tab === k ? 'on' : ''}"><span>${i}</span>${l}</button>`).join('')}</nav>`;
   $('#back').onclick = () => history.back();
   $('#smEd').onclick = () => petEdit(D.ci);
   const sd = $('#smSend'); if (sd) sd.onclick = sendRecords;
