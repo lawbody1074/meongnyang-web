@@ -91,7 +91,7 @@ let cleanup = null;
 function go(name, opt) {
   if (cleanup) { cleanup(); cleanup = null; }
   document.body.classList.toggle('night', name === 'measure');
-  ({ home, measure, records, logs: logRecords })[name](opt);
+  ({ home, measure, records, logs: logRecords, sum: petSummary })[name](opt);
   if (history.state?.s !== name) history.pushState({ s: name }, '');
 }
 window.addEventListener('popstate', () => {
@@ -225,9 +225,32 @@ function chartWindow(rs, n = 14) {
 }
 
 // ================= 아이 사진·고르기 =================
+// 기본 아이 그림 (사진이 없을 때)
+const AV_DOG = `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#FFE3CF"/>
+  <path d="M22 34 C14 40 12 60 20 68 C26 72 31 64 31 54 C31 44 30 36 22 34 Z" fill="#C98552"/>
+  <path d="M78 34 C86 40 88 60 80 68 C74 72 69 64 69 54 C69 44 70 36 78 34 Z" fill="#C98552"/>
+  <ellipse cx="50" cy="56" rx="27" ry="26" fill="#FFF4E6"/>
+  <path d="M50 30 C40 30 33 36 31 44 C37 40 44 39 50 41 C56 39 63 40 69 44 C67 36 60 30 50 30 Z" fill="#E7A86F"/>
+  <circle cx="40" cy="54" r="3.6" fill="#3B2A23"/><circle cx="60" cy="54" r="3.6" fill="#3B2A23"/>
+  <circle cx="41.2" cy="52.8" r="1.2" fill="#fff"/><circle cx="61.2" cy="52.8" r="1.2" fill="#fff"/>
+  <ellipse cx="50" cy="63" rx="4.6" ry="3.4" fill="#3B2A23"/>
+  <path d="M50 66 v3 M50 69 q-4 4 -8 1 M50 69 q4 4 8 1" stroke="#3B2A23" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+  <circle cx="33" cy="63" r="3.6" fill="#FFB0A0" opacity=".6"/><circle cx="67" cy="63" r="3.6" fill="#FFB0A0" opacity=".6"/></svg>`;
+const AV_CAT = `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#FFE6EC"/>
+  <path d="M24 46 L27 20 L44 33 Z" fill="#9AA3B5"/><path d="M76 46 L73 20 L56 33 Z" fill="#9AA3B5"/>
+  <path d="M28 40 L29.5 26 L39 33 Z" fill="#FFC2CF"/><path d="M72 40 L70.5 26 L61 33 Z" fill="#FFC2CF"/>
+  <ellipse cx="50" cy="56" rx="28" ry="25" fill="#C3CAD8"/>
+  <path d="M43 33 q2 6 0 10 M50 31 v11 M57 33 q-2 6 0 10" stroke="#8E98AC" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+  <ellipse cx="50" cy="65" rx="13" ry="9.5" fill="#F4F5F9"/>
+  <ellipse cx="39" cy="54" rx="3.4" ry="4.2" fill="#3B2A23"/><ellipse cx="61" cy="54" rx="3.4" ry="4.2" fill="#3B2A23"/>
+  <circle cx="40.2" cy="52.5" r="1.2" fill="#fff"/><circle cx="62.2" cy="52.5" r="1.2" fill="#fff"/>
+  <path d="M47 61 h6 l-3 3 z" fill="#F08AA0"/>
+  <path d="M50 64 q-3 4 -6 2 M50 64 q3 4 6 2" stroke="#3B2A23" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+  <path d="M30 61 l-10 -2 M30 65 l-10 2 M70 61 l10 -2 M70 65 l10 2" stroke="#8E98AC" stroke-width="1.3" stroke-linecap="round"/>
+  <circle cx="32" cy="64" r="3.2" fill="#FFB0C0" opacity=".55"/><circle cx="68" cy="64" r="3.2" fill="#FFB0C0" opacity=".55"/></svg>`;
 function avatar(p, size) {
   return p.photo ? `<img class="av" src="${p.photo}" style="width:${size}px;height:${size}px" alt="">`
-    : `<span class="av" style="width:${size}px;height:${size}px;font-size:${Math.round(size * .55)}px">${p.cat ? '🐱' : '🐶'}</span>`;
+    : `<span class="av av-d" style="width:${size}px;height:${size}px">${p.cat ? AV_CAT : AV_DOG}</span>`;
 }
 // 아직 아무것도 안 넣은 상태 (한 마리, 기본 이름, 사진 없음) → 바로 아이 정보 입력
 const petUnset = () => D.pets.length === 1 && D.pets[0].name === '우리 아이' && !D.pets[0].photo;
@@ -351,7 +374,7 @@ function cropPhoto(file, done) {
 const drawer = $('#drawer');
 function openDrawer() {
   drawer.innerHTML = `<div class="dr-bg" data-dclose></div><nav class="dr">
-    <button class="dr-head" id="dPet">${avatar(D.pet, 44)}<b>${esc(D.pet.name)}</b><i>▾</i></button>
+    <div class="dr-head"><button class="dr-sum" id="dPet">${avatar(D.pet, 44)}<span><b>${esc(D.pet.name)}</b><small>기록 모아보기 ›</small></span></button><button class="dr-sw" id="dSw" aria-label="아이 바꾸기">▾</button></div>
     <div class="dr-lbl">기능</div>
     ${MENU.map(k => `<button class="dr-it main${(D.prefs.feat || 'breath') === k ? ' on' : ''}" data-feat="${k}" style="--fc:${FEATS[k].color};--fb:${FBG[k]}"><span>${featIc(k)}</span>${FEATS[k].name}</button>`).join('')}
     <div class="dr-lbl">병원</div>
@@ -363,7 +386,8 @@ function openDrawer() {
     <div class="dr-foot">멍냥체크${A && A.version ? ' · 앱 ' + esc(A.version()) : A ? ' · 앱 0.9 이하' : ''}</div></nav>`;
   drawer.hidden = false;
   drawer.onclick = e => {
-    if (e.target.closest('#dPet')) { closeDrawer(); return petUnset() ? petEdit(0) : petPicker(); }
+    if (e.target.closest('#dSw')) { closeDrawer(); return petUnset() ? petEdit(0) : petPicker(); }
+    if (e.target.closest('#dPet')) { closeDrawer(); return petUnset() ? petEdit(0) : go('sum'); }
     const t = e.target.closest('[data-dclose],.dr-it'); if (!t) return;
     if (t.hasAttribute('data-soon')) return toast('곧 추가될 기능이에요');
     closeDrawer();
@@ -508,7 +532,7 @@ window.__mncShared = () => { closeDrawer(); takeShared(); };
 const qrScan = (t, h) => Exam.scanCore(t, h);
 // ---- 기록 QR 보여주기: 지금까지 기록을 QR 하나에 담아 병원 직원 폰으로 넘김 ----
 async function packRecords() {
-  const p = D.pet, now = Math.floor(Date.now() / 6e4), ago = t => now - Math.floor(t / 6e4), cut = 60 * 24 * 90;
+  const p = D.pet, now = Math.floor(Date.now() / 6e4), ago = t => now - Math.floor(t / 6e4), cut = RANGE.from ? ago(RANGE.from) + 1 : Infinity;
   const L = f => (p.logs?.[f] || []).filter(r => ago(r.t) < cut);
   const tagI = { '밥 먹기 전': 1, '밥 먹은 뒤': 2, '인슐린 전': 3 };
   const x = { v: 1, n: p.name, c: p.cat ? 1 : 0, h: D.hospital.name || '', t: now,
@@ -529,7 +553,7 @@ function loadQRGen() {
   return window.qrcode ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'qrcode.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
 }
 function recordText() {
-  const p = D.pet, from = Date.now() - 30 * 864e5, p2 = pad2;
+  const p = D.pet, from = RANGE.from || 0, p2 = pad2;
   const d = t => { const x = new Date(t); return `${x.getMonth() + 1}/${x.getDate()} ${p2(x.getHours())}:${p2(x.getMinutes())}`; };
   const part = (name, unit, rows, val, tag) => {
     rows = rows.filter(r => r.t >= from); if (!rows.length) return '';
@@ -546,16 +570,26 @@ function recordText() {
     + part('몸무게', 'kg', p.logs?.wt || [], r => r.v, r => r.src === 'hosp' ? '(병원에서 측정)' : '')
     + part('혈당', 'mg/dL', p.logs?.glu || [], r => r.v, r => gluNote(r))
     + ins() + meal();
-  return `[멍냥체크] ${p.name} (${p.cat ? '고양이' : '강아지'}) 최근 30일 기록\n` + (body || '\n최근 30일 기록이 없어요\n');
+  return `[멍냥체크] ${p.name} (${p.cat ? '고양이' : '강아지'}) ${rangeTxt()}\n` + (body || '\n이 기간에는 기록이 없어요\n');
 }
+// 보낼 기간: 0 = 전체, 아니면 그 날짜 0시부터 지금까지
+const RANGE = { from: 0 };
+const rangeTxt = () => RANGE.from ? `${dayW(RANGE.from)}부터 지금까지` : '전체 기록';
 function sendRecords() {
+  const t0 = RANGE.from || new Date(new Date().setHours(0, 0, 0, 0) - 29 * 864e5).getTime();
   openSheet(`<h2>📤 기록 병원으로 보내기</h2>
-    <div class="mute" style="margin-top:-6px">${esc(D.pet.name)}의 기록을 어떻게 보낼까요?</div>
+    <div class="seg2" id="rg"><button data-r="all" class="${RANGE.from ? '' : 'on'}">전체</button><button data-r="from" class="${RANGE.from ? 'on' : ''}">날짜부터 지금까지</button></div>
+    <div id="rgd"${RANGE.from ? '' : ' hidden'}>${dtField('rf', '언제부터 보낼까요?', t0, true)}</div>
     <button class="pick" id="rK"><span>💬</span><b>카톡으로 보내기</b><i class="go">미리보기 ›</i></button>
     <button class="pick" id="rQ"><span>📋</span><b>QR로 보여주기</b><i class="go">미리보기 ›</i></button>
     <button class="cta light" data-close>닫기</button>`);
-  $('#rK').onclick = () => kakaoPreview(recordText());
-  $('#rQ').onclick = showRecordQR;
+  bindDt('rf');
+  const pick = () => { const v = $('#rf').value; RANGE.from = $('#rgd').hidden ? 0 : new Date(new Date(v).setHours(0, 0, 0, 0)).getTime(); };
+  sheetCard.querySelectorAll('[data-r]').forEach(b => b.onclick = () => {
+    sheetCard.querySelectorAll('[data-r]').forEach(x => x.classList.toggle('on', x === b)); $('#rgd').hidden = b.dataset.r === 'all';
+  });
+  $('#rK').onclick = () => { pick(); kakaoPreview(recordText()); };
+  $('#rQ').onclick = () => { pick(); showRecordQR(); };
 }
 async function showRecordQR() {
   const [{ url, x }] = await Promise.all([packRecords(), loadQRGen()]);
@@ -564,7 +598,7 @@ async function showRecordQR() {
   openSheet(`<h2>📋 QR로 보여주기</h2>
     <ol class="steps"><li><span>이 화면을 <b>병원 직원</b>에게 보여줘요</span></li><li><span>직원이 폰 카메라로 찍으면 <b>${esc(D.pet.name)}의 기록</b>이 열려요</span></li></ol>
     <div class="qrshow"><img src="${q.createDataURL(6, 3)}" alt="기록 QR"></div>
-    <div class="mute" style="text-align:center">${cnt.length ? '최근 90일 · ' + cnt.map(c => c[0] + ' ' + c[1] + '개').join(' · ') : '아직 기록이 없어요'}</div>
+    <div class="mute" style="text-align:center">${cnt.length ? rangeTxt() + ' · ' + cnt.map(c => c[0] + ' ' + c[1] + '개').join(' · ') : '아직 기록이 없어요'}</div>
     <button class="cta light" data-close>닫기</button>`);
 }
 
@@ -754,12 +788,10 @@ function result(r, again) {
     ${r.irregular ? `<div class="card"><details><summary style="color:var(--warn)">⚠ 간격이 고르지 않았어요</summary>
       <p>깨어 있거나 꿈꾸는 중이었을 수 있어요. 푹 잠들었을 때 한 번 더 재면 더 정확해요.</p></details></div>` : ''}
     <div class="sw"><span>깨어 있었어요</span><span class="tg" id="awake"></span></div>
-    <button class="cta kakao" id="send">💬 ${esc(hn || '병원')}에 보내기</button>
     <button class="cta light" id="again">다시 재기</button>
     <div class="trow"><span class="mute">✓ 자동 저장됨</span><button class="link" id="del">기록 지우기</button></div>`,
     () => { if (again) again(); });
   $('#awake').onclick = e => { const on = !e.currentTarget.classList.contains('on'); e.currentTarget.classList.toggle('on', on); rec.st = on ? 'awake' : 'sleep'; save(); };
-  $('#send').onclick = () => sendHospital(rec);
   $('#again').onclick = () => closeSheet();
   $('#del').onclick = () => { D.recs = D.recs.filter(x => x !== rec); save(); toast('지웠어요'); closeSheet(); };
 }
@@ -988,9 +1020,7 @@ function records(opt) {
     openSheet(`<div class="shd"><h2>${when(r.t, true)}</h2><button class="pen" id="re" aria-label="고치기">✏️</button></div>
       <div class="res" style="background:${BG[level(r.bpm)]}"><div class="n" style="color:${COL[level(r.bpm)]};font-size:56px">${r.bpm}</div>
       <div class="s" style="color:${COL[level(r.bpm)]}">회/분 · ${SHORT[level(r.bpm)]}</div></div>
-      <button class="cta kakao" id="rs">💬 ${esc(D.hospital.name || '병원')}에 보내기</button>
       <button class="cta light" id="rd">지우기</button>`);
-    $('#rs').onclick = () => sendHospital(r);
     $('#re').onclick = () => addLog('breath', true, () => records(opt), +row.dataset.i);
     $('#rd').onclick = () => { D.recs.splice(+row.dataset.i, 1); save(); closeSheet(); records(opt); };
   });
@@ -1092,6 +1122,94 @@ function logHome(f) {
     <button class="pastbtn" id="past">🕘 지난 ${F.short} 넣기</button>
     <button class="cta" id="go">${featIc(f)} ${F.short} 적기</button>
     ${f === 'glu' ? duoCards() : ''}`;
+}
+
+// ================= 기록 모아보기 (메뉴 맨 위 아이 이름) =================
+// 아래 버튼 3개: 한눈에(타일) · 건강 수첩(달력+요약) · 일기장(시간순)
+const SUM = { tab: 'a', m: null, f: 'all' };
+const FCOL = { breath: '#E9694A', glu: '#D2476E', wt: '#3F9A78', ins: '#7B66D9', meal: '#B08D6E', heart: '#C8463D' };
+function sparkSVG(vals, col) {
+  if (vals.length < 2) return '';
+  const lo = Math.min(...vals), hi = Math.max(...vals), r = hi - lo || 1;
+  const pts = vals.map((v, i) => `${(i / (vals.length - 1) * 120).toFixed(1)},${(22 - (v - lo) / r * 18).toFixed(1)}`).join(' ');
+  return `<svg viewBox="-2 0 124 26" class="tl-sp"><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+function allEvents() {   // 모든 기록을 한 줄씩 (일기장·달력용)
+  const p = D.pet, L = f => p.logs?.[f] || [], E = [];
+  p.recs.forEach(r => E.push({ t: r.t, k: 'breath', txt: '수면 호흡수', v: r.bpm + '회', c: COL[level(r.bpm)] }));
+  L('glu').forEach(r => { const n = gluNote(r), j = judge('glu', r.v); E.push({ t: r.t, k: 'glu', txt: '혈당' + (n ? ' · ' + n : ''), v: fmt('glu', r.v), c: j ? COL[j[0]] : '' }); });
+  L('wt').forEach(r => E.push({ t: r.t, k: 'wt', txt: '몸무게' + (r.src === 'hosp' ? ' · 🏥 병원에서 측정' : ''), v: fmt('wt', r.v) + 'kg', day: 1 }));
+  L('ins').forEach(r => E.push({ t: r.t, k: 'ins', txt: '인슐린', v: r.v ? fmtU(r.v) + 'U' : '', c: '#7B66D9' }));
+  L('meal').forEach(r => E.push({ t: r.t, k: 'meal', txt: '밥', v: '' }));
+  (D.exams || []).forEach(x => { const t = new Date((x.d || '') + 'T12:00').getTime(); if (t) E.push({ t, k: 'heart', txt: '심장검사' + (x.h ? ' · ' + x.h : ''), v: '', day: 1 }); });
+  return E.sort((a, b) => b.t - a.t);
+}
+const evIc = k => k === 'breath' ? '<img src="ic-sleep.png" alt="">' : k === 'wt' ? IC_SCALE : k === 'heart' ? IC_HEART : { glu: '🩸', ins: '💉', meal: '🍚' }[k];
+function petSummary(tab) {
+  cur = 'sum'; if (tab) SUM.tab = tab;
+  const p = D.pet, L = f => p.logs?.[f] || [], now = Date.now(), day = 864e5;
+  const head = `<div class="card sm-prof">${avatar(p, 52)}<div><b>${esc(p.name)}</b><small>${p.cat ? '고양이' : '강아지'}${L('wt').length ? ' · ' + fmt('wt', L('wt').at(-1).v) + 'kg' : ''}</small></div><button class="sm-ed" id="smEd">✏️ 정보</button></div>`;
+  let body = '';
+  if (SUM.tab === 'a') {
+    const rb = p.recs, g = L('glu'), w = L('wt'), ex = (D.exams || []).at(-1);
+    const wk = rb.filter(r => r.t > now - 7 * day), avg = wk.length ? Math.round(wk.reduce((a, r) => a + r.bpm, 0) / wk.length) : 0;
+    const lb = rb.at(-1), lg = g.at(-1), lw = w.at(-1), wOld = w.filter(r => r.t < now - 25 * day).at(-1);
+    const tile = (k, ic, name, main, sub, sp) => `<button class="sm-t" data-go="${k}"><div class="h"><span class="dot" style="background:${FBG[k]}">${ic}</span>${name}</div>${main}<div class="s">${sub}</div>${sp || ''}</button>`;
+    const today = allEvents().filter(e => e.t >= new Date().setHours(0, 0, 0, 0));
+    const cnt = k => today.filter(e => e.k === k).length;
+    body = `<div class="sm-grid">
+      ${tile('breath', '<img src="ic-sleep.png" alt="">', '수면 호흡수', lb ? `<div class="n">${lb.bpm}<small>회/분</small><span class="chip lv${level(lb.bpm)}">${SHORT[level(lb.bpm)]}</span></div>` : '<div class="n e">–</div>', lb ? `${avg ? '7일 평균 ' + avg + ' · ' : ''}${shortWhen(lb.t).split(' ')[0]}` : '', sparkSVG(rb.slice(-10).map(r => r.bpm), FCOL.breath))}
+      ${tile('glu', '🩸', '혈당', lg ? `<div class="n" style="color:${COL[judge('glu', lg.v)[0]]}">${fmt('glu', lg.v)}<small>mg/dL</small></div>` : '<div class="n e">–</div>', lg ? (gluNote(lg) || shortWhen(lg.t)) : '', sparkSVG(g.slice(-10).map(r => r.v), FCOL.glu))}
+      ${tile('wt', IC_SCALE, '몸무게', lw ? `<div class="n">${fmt('wt', lw.v)}<small>kg</small></div>` : '<div class="n e">–</div>', lw ? (wOld ? `한 달 전보다 ${lw.v - wOld.v >= 0 ? '+' : ''}${fmt('wt', +(lw.v - wOld.v).toFixed(2))}` : dayW(lw.t)) : '', sparkSVG(w.slice(-10).map(r => r.v), FCOL.wt))}
+      ${tile('heart', IC_HEART, '심장검사', ex ? `<div class="n" style="font-size:19px;margin-top:8px">${esc((ex.d || '').slice(5).replace('-', '/'))}</div>` : '<div class="n e">–</div>', ex ? esc(ex.h || '') : '')}
+    </div>
+    ${today.length ? `<div class="card sm-today"><b>오늘</b>${[['ins', '💉'], ['meal', '🍚'], ['glu', '🩸'], ['breath', '😴']].filter(([k]) => cnt(k)).map(([k, i]) => `<span>${i} ${cnt(k)}번</span>`).join('')}</div>` : ''}
+    <button class="cta" id="smSend">📤 기록 병원으로 보내기</button>`;
+  } else if (SUM.tab === 'c') {
+    const m = SUM.m || new Date(new Date().getFullYear(), new Date().getMonth(), 1), y = m.getFullYear(), mo = m.getMonth();
+    const ev = allEvents(), byDay = {};
+    ev.forEach(e => { const k = dkey(e.t); (byDay[k] = byDay[k] || new Set()).add(e.k); });
+    const first = new Date(y, mo, 1).getDay(), n = new Date(y, mo + 1, 0).getDate(), td = dkey(now);
+    let cells = '<i></i>'.repeat(first);
+    for (let d = 1; d <= n; d++) { const k = `${y}-${mo + 1}-${d}`, ks = [...(byDay[k] || [])].filter(x => x !== 'meal');
+      cells += `<span class="${k === td ? 'td' : ''}${new Date(y, mo, d) > now ? ' fut' : ''}">${d}<em>${ks.slice(0, 4).map(x => `<i style="background:${FCOL[x]}"></i>`).join('')}</em></span>`; }
+    const wk = t => t > now - 7 * day, rb = p.recs.filter(r => wk(r.t)), g = L('glu').filter(r => wk(r.t));
+    const avg = rb.length ? Math.round(rb.reduce((a, r) => a + r.bpm, 0) / rb.length) : 0, ex = (D.exams || []).at(-1);
+    const row = (a, b) => `<div class="sm-st"><span>${a}</span><b>${b}</b></div>`;
+    body = `<div class="card sm-cal"><div class="sm-ch"><button data-mv="-1">‹</button><b>${y !== new Date().getFullYear() ? y + '년 ' : ''}${mo + 1}월</b><button data-mv="1" ${new Date(y, mo + 1, 1) > now ? 'disabled' : ''}>›</button></div>
+      <div class="sm-w">${[...'일월화수목금토'].map(c => `<i>${c}</i>`).join('')}</div><div class="sm-g">${cells}</div>
+      <div class="g-leg">${[['breath', '호흡수'], ['glu', '혈당'], ['wt', '몸무게'], ['ins', '인슐린'], ['heart', '심장검사']].map(([k, l]) => `<span><i style="background:${FCOL[k]};width:7px;height:7px"></i>${l}</span>`).join('')}</div></div>
+      <div class="card" style="padding:4px 14px">
+        ${row('이번 주 평균 호흡수', avg ? `${avg}회 <span class="chip lv${level(avg)}">${SHORT[level(avg)]}</span>` : '–')}
+        ${row('이번 주 혈당 (낮음~높음)', g.length ? `${Math.min(...g.map(r => r.v))} ~ ${Math.max(...g.map(r => r.v))}` : '–')}
+        ${row('이번 주 인슐린 · 밥', `${L('ins').filter(r => wk(r.t)).length}번 · ${L('meal').filter(r => wk(r.t)).length}번`)}
+        ${row('몸무게', L('wt').length ? fmt('wt', L('wt').at(-1).v) + 'kg' : '–')}
+        ${row('마지막 심장검사', ex ? esc((ex.d || '').slice(5).replace('-', '/')) : '–')}
+      </div>
+      <button class="cta light" id="smSend">📤 기록 병원으로 보내기</button>`;
+  } else {
+    const F = [['all', '전체'], ['breath', '호흡수'], ['glu', '혈당'], ['wt', '몸무게']];
+    const ev = allEvents().filter(e => SUM.f === 'all' || e.k === SUM.f || (SUM.f === 'glu' && (e.k === 'ins' || e.k === 'meal'))).slice(0, 200);
+    let last = '', rows = '';
+    const today = dkey(now), yest = dkey(now - day);
+    ev.forEach(e => { const k = dkey(e.t);
+      if (k !== last) { last = k; rows += `<div class="sm-day">${k === today ? '오늘 ' : k === yest ? '어제 ' : ''}${dayW(e.t)}</div>`; }
+      const d = new Date(e.t), tm = e.day ? '' : `${d.getHours() < 12 ? '오전' : '오후'} ${d.getHours() % 12 || 12}:${pad2(d.getMinutes())}`;
+      rows += `<div class="sm-r"><span class="t">${tm}</span><span class="ic" style="background:${FBG[e.k] || '#F3E6DC'}">${evIc(e.k)}</span><span class="x">${esc(e.txt)}</span><b style="color:${e.c || 'var(--ink)'}">${esc(e.v)}</b></div>`; });
+    body = `<div class="seg2 sm-f">${F.map(([k, l]) => `<button data-f="${k}" class="${SUM.f === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <div class="card sm-tl">${rows || '<div style="padding:14px 0;font-weight:700">아직 기록이 없어요</div>'}</div>`;
+  }
+  app.innerHTML = `
+  <div class="bar" style="background:var(--navy)"><button class="ib" id="back">‹</button><h1>${esc(p.name)} 기록 모아보기</h1></div>
+  <div class="body sm-body">${head}${body}</div>
+  <nav class="sm-tabs">${[['a', '▦', '한눈에'], ['c', '📅', '건강 수첩'], ['b', '📖', '일기장']].map(([k, i, l]) => `<button data-tab="${k}" class="${SUM.tab === k ? 'on' : ''}"><span>${i}</span>${l}</button>`).join('')}</nav>`;
+  $('#back').onclick = () => history.back();
+  $('#smEd').onclick = () => petEdit(D.ci);
+  const sd = $('#smSend'); if (sd) sd.onclick = sendRecords;
+  app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { SUM.tab = b.dataset.tab; petSummary(); scrollTo(0, 0); });
+  app.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { setFeat(b.dataset.go); go('home'); });
+  app.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { SUM.f = b.dataset.f; petSummary(); });
+  app.querySelectorAll('.sm-ch [data-mv]').forEach(b => b.onclick = () => { const m = SUM.m || new Date(new Date().getFullYear(), new Date().getMonth(), 1); SUM.m = new Date(m.getFullYear(), m.getMonth() + +b.dataset.mv, 1); petSummary(); });
 }
 
 // ---- 심장검사 (병원 QR 결과가 모이는 곳 · 지금은 자리만) ----
@@ -1240,33 +1358,33 @@ function bindDt(id) {
 // 인슐린 주사기 그림 (병원에서 쓰는 1mL = 100U 인슐린 주사기 모양): 적은 U만큼 약이 차고 고무마개가 따라 움직임
 const SYR = { n: 100, x0: 40, x1: 270 };
 const SYRINGE = (() => {
-  const { n, x0, x1 } = SYR, dx = (x1 - x0) / n, top = 16, bot = 40;
+  const { n, x0, x1 } = SYR, dx = (x1 - x0) / n, top = 14, bot = 26;
   let tk = '';
   for (let i = 2; i <= n; i += 2) { const x = x0 + i * dx, big = i % 10 === 0;
-    tk += `<line x1="${x}" x2="${x}" y1="${top + 1}" y2="${top + (big ? 10 : i % 10 === 5 ? 7 : 5)}" stroke="#1E1A18" stroke-width="${big ? 1 : .6}"/>`
-      + (big ? `<text x="${i === n ? x - 2 : x}" y="${top + 19}" font-size="7.5" font-weight="700" text-anchor="${i === n ? 'end' : 'middle'}" fill="#1E1A18">${i}</text>` : ''); }
-  return `<div class="syr"><svg viewBox="0 0 320 56">
+    tk += `<line x1="${x}" x2="${x}" y1="${top + .8}" y2="${top + (big ? 6.5 : i % 10 === 5 ? 4.8 : 3.4)}" stroke="#1E1A18" stroke-width="${big ? .9 : .5}"/>`
+      + (big ? `<text x="${x}" y="${bot + 9}" font-size="7" font-weight="700" text-anchor="middle" fill="#6B5048">${i}</text>` : ''); }
+  return `<div class="syr"><svg viewBox="0 0 320 40">
     <defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#EEF5F8"/><stop offset="1" stop-color="#D7E3E8"/></linearGradient></defs>
-    <line x1="2" x2="${x0 - 10}" y1="28" y2="28" stroke="#9AA4A8" stroke-width="1.3"/>
-    <path d="M${x0 - 11} 25 h7 l4 -3 v12 l-4 -3 h-7 z" fill="#E6ECEE" stroke="#9AA4A8" stroke-width=".8"/>
+    <line x1="2" x2="${x0 - 9}" y1="20" y2="20" stroke="#9AA4A8" stroke-width="1"/>
+    <path d="M${x0 - 10} 18.5 h6 l4 -2.5 v8 l-4 -2.5 h-6 z" fill="#E6ECEE" stroke="#9AA4A8" stroke-width=".7"/>
     <rect x="${x0}" y="${top}" width="${x1 - x0}" height="${bot - top}" rx="2" fill="url(#sg)" stroke="#9AA4A8" stroke-width="1"/>
     <rect id="syf" x="${x0}" y="${top + 1}" width="${dx}" height="${bot - top - 2}" fill="#F3A35C" opacity=".55" style="transition:width .25s"/>
-    <rect id="syr-rod" x="${x0 + dx + 6}" y="${top + 9}" width="${x1 - x0 - dx - 6}" height="${bot - top - 18}" fill="#E9EFF1" stroke="#C3CDD1" stroke-width=".5" opacity=".7" style="transition:x .25s,width .25s"/>
+    <rect id="syr-rod" x="${x0 + dx + 6}" y="${top + 4.5}" width="${x1 - x0 - dx - 6}" height="3" fill="#E9EFF1" stroke="#C3CDD1" stroke-width=".5" opacity=".7" style="transition:x .25s,width .25s"/>
     <g id="syp" style="transition:transform .25s">
-      <rect x="${x0 + dx}" y="${top + 1}" width="5" height="${bot - top - 2}" rx="1.2" fill="#2A2523"/>
+      <rect x="${x0 + dx}" y="${top + .8}" width="3.5" height="${bot - top - 1.6}" rx="1" fill="#2A2523"/>
     </g>
     ${tk}
-    <rect x="${x1}" y="${top - 3}" width="3" height="${bot - top + 6}" rx="1" fill="#C3CDD1"/>
-    <rect x="${x1 + 3}" y="${top + 6}" width="26" height="${bot - top - 12}" fill="#F7FAFB" stroke="#C3CDD1" stroke-width=".6"/>
-    <rect x="${x1 + 29}" y="${top - 2}" width="13" height="${bot - top + 4}" rx="2.5" fill="#F27A1A"/>
-    <rect x="${x1 + 31}" y="${top + 1}" width="2.5" height="${bot - top - 2}" rx="1" fill="#fff" opacity=".35"/>
+    <rect x="${x1}" y="${top - 2.5}" width="2.4" height="${bot - top + 5}" rx="1" fill="#C3CDD1"/>
+    <rect x="${x1 + 3}" y="${top + 4.5}" width="26" height="3" fill="#F7FAFB" stroke="#C3CDD1" stroke-width=".6"/>
+    <rect x="${x1 + 29}" y="${top - 3}" width="6" height="${bot - top + 6}" rx="2" fill="#F27A1A"/>
+    
   </svg><div class="syr-t" id="syt"></div></div>`;
 })();
 function syrFill(u) {
   const { n, x0, x1 } = SYR, dx = (x1 - x0) / n, f = $('#syf'), pl = $('#syp'), rod = $('#syr-rod'), t = $('#syt'); if (!f) return;
   const ok = isFinite(u) && u > 0, v = ok ? Math.min(u, n) : 1;
   f.setAttribute('width', dx * v); pl.style.transform = `translateX(${dx * (v - 1)}px)`;
-  rod.setAttribute('x', x0 + dx * v + 5); rod.setAttribute('width', Math.max(0, x1 - x0 - dx * v - 5));
+  rod.setAttribute('x', x0 + dx * v + 3.5); rod.setAttribute('width', Math.max(0, x1 - x0 - dx * v - 3.5));
   const note = '<small>(1mL = 100U 인슐린 주사기)</small>';
   t.innerHTML = !ok ? `<b style="color:#E07B1E">■ 1U</b> = 눈금 반 칸 · 아주 적은 양이에요 ${note}`
     : u > n ? `<b style="color:#C9362B">${fmtU(u)}U</b> · 주사기 한 개(100U)를 넘어요 ${note}`
