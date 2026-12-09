@@ -1141,8 +1141,7 @@ function petSummary(tab) {
       ${tile('wt', IC_SCALE, '몸무게', lw ? `<div class="n">${fmt('wt', lw.v)}<small>kg</small></div>` : '<div class="n e">–</div>', lw ? (wOld ? `한 달 전보다 ${lw.v - wOld.v >= 0 ? '+' : ''}${fmt('wt', +(lw.v - wOld.v).toFixed(2))}` : dayW(lw.t)) : '', sparkSVG(w.slice(-10).map(r => r.v), FCOL.wt))}
       ${tile('heart', IC_HEART, '심장검사', ex ? `<div class="n" style="font-size:19px;margin-top:8px">${esc((ex.d || '').slice(5).replace('-', '/'))}</div>` : '<div class="n e">–</div>', ex ? esc(ex.h || '') : '')}
     </div>
-    ${today.length ? `<div class="card sm-today"><b>오늘</b>${[['ins', '💉'], ['meal', '🍚'], ['glu', '🩸'], ['breath', '😴']].filter(([k]) => cnt(k)).map(([k, i]) => `<span>${i} ${cnt(k)}번</span>`).join('')}</div>` : ''}
-    <button class="cta" id="smSend">📤 기록 병원으로 보내기</button>`;
+    ${today.length ? `<div class="card sm-today"><b>오늘</b>${[['ins', '💉'], ['meal', '🍚'], ['glu', '🩸'], ['breath', '😴']].filter(([k]) => cnt(k)).map(([k, i]) => `<span>${i} ${cnt(k)}번</span>`).join('')}</div>` : ''}`;
   } else if (SUM.tab === 'c') {
     const m = SUM.m || new Date(new Date().getFullYear(), new Date().getMonth(), 1), y = m.getFullYear(), mo = m.getMonth();
     const ev = allEvents(), byDay = {};
@@ -1163,8 +1162,7 @@ function petSummary(tab) {
         ${row('이번 주 인슐린 · 밥', `${L('ins').filter(r => wk(r.t)).length}번 · ${L('meal').filter(r => wk(r.t)).length}번`)}
         ${row('몸무게', L('wt').length ? fmt('wt', L('wt').at(-1).v) + 'kg' : '–')}
         ${row('마지막 심장검사', ex ? esc((ex.d || '').slice(5).replace('-', '/')) : '–')}
-      </div>
-      <button class="cta light" id="smSend">📤 기록 병원으로 보내기</button>`;
+      </div>`;
   } else {
     const F = [['all', '전체'], ['breath', '호흡수'], ['glu', '혈당'], ['wt', '몸무게']];
     const ev = allEvents().filter(e => SUM.f === 'all' || e.k === SUM.f || (SUM.f === 'glu' && (e.k === 'ins' || e.k === 'meal'))).slice(0, 200);
@@ -1183,7 +1181,6 @@ function petSummary(tab) {
   <nav class="sm-tabs">${[['a', '<svg viewBox="0 0 24 24" width="21" height="21"><rect x="3" y="3" width="8" height="8" rx="2.2" fill="#F08A6A"/><rect x="13" y="3" width="8" height="8" rx="2.2" fill="#F5B53D"/><rect x="3" y="13" width="8" height="8" rx="2.2" fill="#4FB287"/><rect x="13" y="13" width="8" height="8" rx="2.2" fill="#E06A92"/></svg>', '한눈에'], ['c', '📅', '건강 수첩'], ['b', '📖', '일기장']].map(([k, i, l]) => `<button data-tab="${k}" class="${SUM.tab === k ? 'on' : ''}"><span>${i}</span>${l}</button>`).join('')}</nav>`;
   $('#back').onclick = () => history.back();
   $('#smEd').onclick = () => petEdit(D.ci);
-  const sd = $('#smSend'); if (sd) sd.onclick = sendRecords;
   app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { SUM.tab = b.dataset.tab; petSummary(); scrollTo(0, 0); });
   app.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { setFeat(b.dataset.go); go('home'); });
   app.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { SUM.f = b.dataset.f; petSummary(); });
