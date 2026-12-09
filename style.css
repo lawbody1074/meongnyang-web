@@ -409,3 +409,5 @@ button.rec.exr b{color:var(--navy);font-size:14px}
 .cta .fic .ic-sc{width:22px;height:22px}
 .photo{position:relative;align-self:center}
 .phx{position:absolute;top:-2px;right:-6px;width:28px;height:28px;border-radius:50%;background:var(--card);border:1.5px solid var(--line);color:var(--mute);font-size:13px;font-weight:800;display:grid;place-items:center;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.g-zoom:empty{display:none}
+.duo-b:not(:has(small)) b{grid-row:1/3}

@@ -128,7 +128,7 @@ function home() {
         ${miniCal(D.recs.map(x => x.t), '#E9694A')}</div>
         ${selLine(D.recs, x => x.bpm, '회')}
         ${D.recs.length > 1 ? spark(chartWindow(D.recs)) : ''}`
-      : `<div style="font-size:17px;font-weight:700">아직 기록이 없어요</div><div class="mute">호흡수를 눌러 재보세요</div>`}
+      : `<div style="font-size:17px;font-weight:700">아직 기록이 없어요</div>`}
     </div>
     <button class="cta" id="go">${IC_SLEEP} 호흡수 재기</button>`}
     ${ALARM_FEATS.includes(f) ? alarmCard(f) : ''}
@@ -437,7 +437,6 @@ function hospitalSet(offer) {
     <input type="text" id="sHn" value="${esc(D.hospital.name)}" placeholder="병원 이름" autocomplete="off" enterkeyhint="done">
     ${ch ? `<div class="hcard">${D.hospital.logo ? `<img src="${D.hospital.logo}" alt="">` : '<span class="hk">💬</span>'}<span><b>카톡 연결됨</b><small class="mute">병원에 보내기 → 이 병원 대화방</small></span><button class="pill2" id="hx">다른 병원으로</button></div>`
     : `<div class="kguide"><b>💬 병원 카톡 연결 <small class="mute">(안 해도 돼요)</small></b>
-        <div class="mute" style="font-size:13px;margin:2px 0 6px">카톡에서 병원 채팅방을 열고 따라 해보세요</div>
         ${KSHOT}
         <div class="hmrow"><input type="text" id="sHc" placeholder="또는 카톡 주소 붙여넣기" autocomplete="off" enterkeyhint="done"><button class="pill2" id="hmok">연결</button></div></div>`}
     <div id="hoffer"></div>
@@ -973,7 +972,7 @@ function records(opt) {
         <span>${when(r.t)}${r.m === 'video' ? ' 📷' : ''}${r.st === 'awake' ? ' <small class="mute">깨어 있음</small>' : ''}</span>
         <b style="color:${COL[level(r.bpm)]}">${r.bpm}회</b></div>`).join('')}
       ${all.length > 5 ? `<button class="link" id="more" style="width:100%">${more ? '접기 ▴' : '전체 보기 (' + all.length + ') ▾'}</button>` : ''}</div>
-    <div class="mute" style="text-align:center">기록을 누르면 보내거나 지울 수 있어요</div>`
+`
     : `<div class="card"><div style="font-size:17px;font-weight:700">아직 기록이 없어요</div></div>`}
     <button class="pastbtn" id="past">🕘 지난 호흡수 넣기</button>
     <button class="cta" id="go"><img class="ic-sl" src="ic-sleep.png" alt=""> 호흡수 재기</button>
@@ -1088,7 +1087,7 @@ function logHome(f) {
         <div class="mute" style="margin-top:6px">${whenF(f, r.t)}${r.src === 'hosp' ? ' · 🏥 병원에서 측정' : ''}${r.tag ? ' · ' + esc(r.tag) : ''}</div>
         ${j && j[2] ? `<div class="advice" style="color:${COL[j[0]]}">${j[2]}</div>` : ''}
         ${miniChart(f, rs.slice(-14))}`)
-      : `<div style="font-size:17px;font-weight:700">아직 기록이 없어요</div><div class="mute">아래 단추로 적어보세요</div>`}
+      : `<div style="font-size:17px;font-weight:700">아직 기록이 없어요</div>`}
     </div>
     <button class="pastbtn" id="past">🕘 지난 ${F.short} 넣기</button>
     <button class="cta" id="go">${featIc(f)} ${F.short} 적기</button>
@@ -1113,8 +1112,8 @@ const shortWhen = t => { const d = new Date(t), h = d.getHours(); return `${d.ge
 function duoCards() {
   const i = logs('ins').at(-1), m = logs('meal').at(-1);
   return `<div class="duo">
-    <button class="card duo-b" id="ins"><span class="bell">💉</span><b>인슐린 적기</b><small class="mute">${i ? shortWhen(i.t) + (i.v ? ' · ' + fmtU(i.v) + 'U' : '') : '주사한 시간'}</small></button>
-    <button class="card duo-b" id="meal"><span class="bell">🍚</span><b>밥 적기</b><small class="mute">${m ? shortWhen(m.t) : '먹은 시간'}</small></button></div>`;
+    <button class="card duo-b" id="ins"><span class="bell">💉</span><b>인슐린 적기</b>${i ? `<small class="mute">${shortWhen(i.t) + (i.v ? ' · ' + fmtU(i.v) + 'U' : '')}</small>` : ''}</button>
+    <button class="card duo-b" id="meal"><span class="bell">🍚</span><b>밥 적기</b>${m ? `<small class="mute">${shortWhen(m.t)}</small>` : ''}</button></div>`;
 }
 function bindDuo(after) {
   $('#ins') && ($('#ins').onclick = () => insLog(after));
@@ -1196,7 +1195,7 @@ function bindDt(id) {
         <line id="mh" x1="100" y1="100" x2="100" y2="34" stroke="var(--navy)" stroke-width="3" stroke-linecap="round"/>
         <circle id="hk" cx="100" cy="16" r="9" fill="var(--navy)" opacity=".9"/><circle cx="100" cy="100" r="5" fill="var(--ink)"/></svg>
       <div class="ck-in"><input id="ckh" inputmode="numeric" maxlength="2" autocomplete="off"><span>:</span><input id="ckm" inputmode="numeric" maxlength="2" autocomplete="off"></div>
-      <div class="ck-tip">시계 둘레를 누르면 대략 맞춰져요 · 숫자는 직접 고칠 수 있어요</div></div>`;
+</div>`;
     const svg = pan.querySelector('svg'), hI = $('#ckh'), mI = $('#ckm');
     const hands = full => {
       const mins = (v.getHours() % 12) * 60 + v.getMinutes(), ha = mins / 720 * 2 * Math.PI, ma = v.getMinutes() / 60 * 2 * Math.PI;
@@ -1396,7 +1395,7 @@ function gluBlock(big) {
   const rng = big ? `<div class="g-nav"><button data-gm="-1">‹</button><span id="grng">${rngTxt(from, to)}</span><button data-gm="1" ${GV.end ? '' : 'disabled'}>›</button></div>` : '<span></span>';
   return `<div class="g-top">${rng}<div class="gseg">${GSPAN.map(([n, l]) => `<button data-gs="${n}" class="${n === S && !(big && GV.span) ? 'on' : ''}">${l}</button>`).join('')}</div></div>
     <div class="gwrap"${big ? ' id="gw"' : ''}>${gluChart(from, to, big)}</div>
-    ${big ? `<div class="g-zoom">${GV.span ? `<b id="gzl">${spanTxt(GV.span)}</b> <button id="gz0">↺ 원래 크기</button>` : '<span>🤏 두 손가락으로 벌리면 확대돼요</span>'}</div>` : ''}
+    ${big ? `<div class="g-zoom">${GV.span ? `<b id="gzl">${spanTxt(GV.span)}</b> <button id="gz0">↺ 원래 크기</button>` : ''}</div>` : ''}
     <div class="g-leg"><span><i class="o"></i>밥 먹기 전</span><span><i class="f"></i>밥 먹은 뒤</span><span><i class="m"></i>밥</span><span><i class="in"></i>인슐린</span><span><i class="z"></i>정상</span></div>`;
 }
 function bindGlu(redraw, big) {
@@ -1493,7 +1492,7 @@ function logRecords(f) {
   <div class="body">
     ${glu ? `<div class="card">${gluBlock(true)}</div>` : rs.length ? `<div class="card">${miniChart(f, rs.slice(-30), 230, true)}</div>` : ''}
     ${all.length ? `<div class="card">${all.slice(0, 150).map(row).join('')}</div>
-    <div class="mute" style="text-align:center">기록을 누르면 고치거나 지울 수 있어요</div>`
+`
     : `<div class="card"><div style="font-size:17px;font-weight:700">아직 기록이 없어요</div></div>`}
     <button class="pastbtn" id="past">🕘 지난 ${F.short} 넣기</button>
     <button class="cta" id="go">${featIc(f)} ${F.short} 적기</button>
@@ -1527,7 +1526,6 @@ function alarmSheet(f) {
   const p = D.pet; p.alarms = p.alarms || {}; const list = (p.alarms[f] = p.alarms[f] || []);
   const draw = () => {
     openSheet(`<h2>⏰ ${FEATS[f].short} 재는 시간 알림</h2>
-      <div class="mute" style="margin-top:-6px">정한 시간마다 폰에 알림이 와요</div>
       ${list.map((a, i) => `<div class="alrow"><b>${hm(a)}</b>
         <button class="tg${a.on ? ' on' : ''}" data-tg="${i}" aria-label="켜기"></button><button class="ib x" data-del="${i}">✕</button></div>`).join('')}
       ${list.length < 4 ? `<label class="cta light addt">＋ 시간 추가<input type="time" id="nt"></label>` : ''}
