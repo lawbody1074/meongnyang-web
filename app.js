@@ -1912,7 +1912,7 @@ const Exam = (() => {
   function fromUrl() {
     const x = decode(location.hash); if (!x) return;
     history.replaceState(null, '', location.pathname + location.search);
-    show(x, store(x)); home();
+    const isNew = store(x); if (isNew) setFeat('heart'); home(); show(x, isNew);
   }
 
   function card() {
