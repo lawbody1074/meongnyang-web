@@ -497,7 +497,7 @@ button.rec.exr b{color:var(--navy);font-size:14px}
 .mpad{display:flex;flex-direction:column;gap:8px}
 #mb-new .mpad{background:var(--card);border:1.5px solid var(--navy);border-radius:16px;padding:12px}
 .mi .mpad{padding:2px 14px 12px}
-.mta{width:100%;height:33vh;min-height:150px;resize:none;border:0;outline:0;background:transparent;font:inherit;font-size:16px;line-height:1.7;color:var(--ink)}
+.mta{width:100%;height:30vh;min-height:90px;max-height:40vh;transition:height .15s;resize:none;border:0;outline:0;background:transparent;font:inherit;font-size:16px;line-height:1.7;color:var(--ink)}
 .mi .mta{background:var(--bg);border-radius:12px;padding:10px}
 .mview{white-space:pre-wrap;font-size:15.5px;line-height:1.7;color:var(--ink);max-height:33vh;overflow:auto;background:var(--bg);border-radius:12px;padding:10px 12px}
 .mbtn{display:flex;justify-content:flex-end;gap:6px}

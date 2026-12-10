@@ -298,8 +298,11 @@ function applyKb() {
   if (typing) { sheet.style.top = top + 'px'; sheet.style.height = h + 'px'; sheet.style.bottom = 'auto'; }
   else { sheet.style.top = sheet.style.height = sheet.style.bottom = ''; }
   document.body.classList.toggle('ime', typing);
-  if (typing) setTimeout(() => document.activeElement?.scrollIntoView?.({ block: 'nearest' }), 60);
+  if (typing && sheet.hidden === false) setTimeout(() => document.activeElement?.scrollIntoView?.({ block: 'nearest' }), 60);
+  KBV.top = top; KBV.h = h; KBV.typing = typing;
+  if (window.__memoFit) __memoFit();
 }
+const KBV = { top: 0, h: innerHeight, typing: false };   // 지금 키보드 위로 보이는 영역
 window.__mncIme = h => { kbNative = h; applyKb(); setTimeout(applyKb, 250); };
 addEventListener('resize', applyKb);
 window.visualViewport && visualViewport.addEventListener('scroll', applyKb);
@@ -1155,12 +1158,26 @@ function memoPage() {
     else D.memos.push({ id: now, t: now, u: now, text: v });
     save(); if (!quiet) toast('저장했어요'); open.orig = v; return true;
   };
+  // 메모장 크기: 키보드가 올라오면 저장·닫기 버튼까지 키보드 바로 위에 딱 들어오게
+  const fit = () => {
+    if (!open || !open.ta || !document.body.contains(open.ta)) return;
+    const ta = open.ta, btn = open.box.querySelector('.mbtn'), barH = (document.querySelector('.bar')?.offsetHeight || 60);
+    const typing = KBV.typing && document.activeElement === ta;
+    if (!typing) { ta.style.height = ''; return; }
+    const boxTop = open.box.getBoundingClientRect().top;
+    if (boxTop < barH || boxTop > KBV.top + KBV.h * .45) { scrollBy(0, boxTop - barH - 8); }
+    const r = ta.getBoundingClientRect(), bottom = KBV.top + KBV.h;
+    const hgt = bottom - r.top - btn.offsetHeight - 8 - 14 - 10;   // 버튼 줄 + 사이 간격 + 아래 여백
+    ta.style.height = Math.max(90, Math.min(hgt, innerHeight * .6)) + 'px';
+  };
+  window.__memoFit = fit;
   const shut = () => { if (!open) return; const b = open.box; b.classList.remove('open'); open = null; setTimeout(() => { if (!b.classList.contains('open')) b.querySelector('.mpad').innerHTML = ''; }, 320); };
   const editor = (box, id, text) => {
     box.querySelector('.mpad').innerHTML = `<textarea class="mta">${esc(text)}</textarea>
       <div class="mbtn"><button data-a="close">닫기</button><button data-a="save" class="pri">저장</button></div>`;
     const ta = box.querySelector('textarea'); open = { box, id, ta, orig: text };
-    setTimeout(() => { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }, 320);
+    ta.onfocus = () => { setTimeout(fit, 80); setTimeout(fit, 350); };
+    setTimeout(() => { ta.focus({ preventScroll: true }); ta.setSelectionRange(ta.value.length, ta.value.length); fit(); }, 320);
   };
   const viewer = (box, m) => {
     box.querySelector('.mpad').innerHTML = `<div class="mview">${esc(m.text)}</div>
@@ -1192,7 +1209,7 @@ function memoPage() {
       D.memos = D.memos.filter(x => x.id !== open.id); save(); toast('지웠어요'); memoPage();
     }
   });
-  cleanup = () => { if (saveOpen(true)) toast('메모를 저장했어요'); };   // 화면을 나가면 쓰던 메모 저절로 저장
+  cleanup = () => { window.__memoFit = null; if (saveOpen(true)) toast('메모를 저장했어요'); };   // 화면을 나가면 쓰던 메모 저절로 저장
 }
 
 // ================= 기록 모아보기 (메뉴 맨 위 아이 이름) =================
