@@ -51,7 +51,7 @@
     document.querySelectorAll('[data-i]').forEach(e => M[e.dataset.i][1] = +e.value);
     const x = { v: 1, d: d.value, h: h.value, n: n.value, s: s.value, m: M };
     if (+w.value > 0) x.w = +w.value;
-    const url = 'https://lawbody1074.github.io/meongnyang-web/#r=' + b64u(JSON.stringify(x));
+    const url = 'https://lawbody1074.github.io/meongnyang-web/e.html#r=' + b64u(JSON.stringify(x));
     const q = qrcode(0, 'M'); q.addData(url); q.make();
     img.src = q.createDataURL(8, 2); sz.textContent = url.length + '글자';
     ov.classList.add('on');

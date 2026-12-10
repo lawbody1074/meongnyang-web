@@ -1811,8 +1811,8 @@ const Exam = (() => {
   function store(x) {
     addHospWeight(x);
     D.exams = D.exams || [];
-    const key = x.d + '|' + x.h + '|' + x.n;
-    if (!D.exams.some(e => e.d + '|' + e.h + '|' + e.n === key)) { D.exams.push(x); D.exams.sort((a, b) => a.d < b.d ? -1 : 1); save(); return true; }
+    const key = x.d + '|' + x.n;   // 같은 날 같은 환자 검사는 하나만 (여러 번 찍어도 중복 안 됨)
+    if (!D.exams.some(e => e.d + '|' + e.n === key)) { D.exams.push(x); D.exams.sort((a, b) => a.d < b.d ? -1 : 1); save(); return true; }
     return false;
   }
 
@@ -1924,7 +1924,15 @@ const Exam = (() => {
   function bind() {
     const c = $('#exCard'); if (c) c.onclick = () => show(D.exams.at(-1), false);
   }
-  return { decode, scan, scanCore, show, card, bind, fromUrl };
+  // 앱으로 넘어온 결과 (QR → e.html → 앱, 또는 플레이스토어 설치 후 이어받기)
+  function fromApp() {
+    let r = ''; try { r = A && A.takeExam ? A.takeExam() : ''; } catch (e) {}
+    const x = r && decode('#r=' + r); if (!x) return;
+    closeDrawer(); const isNew = store(x);
+    if (isNew) setFeat('heart');
+    home(); show(x, isNew);
+  }
+  return { decode, scan, scanCore, show, card, bind, fromUrl, fromApp };
 })();
 
 // ================= 시작 =================
@@ -1932,6 +1940,8 @@ history.replaceState({ s: 'home' }, '');
 try { const lf = A && A.takeLaunch ? A.takeLaunch() : ''; if (FEATS[lf]) D.prefs.feat = lf; } catch (e) {}
 home();
 Exam.fromUrl();
+Exam.fromApp();
+window.__mncExam = () => Exam.fromApp();
 syncAlarms();
 takeShared();
 window.__mnc = { go, D, result, Exam, hospitalSet, showRecordQR, sendRecords, recordText, packRecords, openDrawer, petPicker, petEdit, appSettings }; // 화면 확인용

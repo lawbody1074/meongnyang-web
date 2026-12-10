@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ko"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>멍냥체크 · 심장검사 결과 받기</title>
+<meta name="robots" content="noindex">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:#FFF5EE;font-family:'Pretendard','Noto Sans KR',system-ui,sans-serif;color:#3B2A23;display:flex;align-items:center;justify-content:center;padding:24px}
+  .box{width:100%;max-width:380px;text-align:center}
+  .ic{width:96px;height:96px;border-radius:24px;box-shadow:0 8px 24px rgba(120,50,20,.18)}
+  h1{font-size:22px;margin:18px 0 6px}
+  p{color:#8C7167;font-size:14.5px;line-height:1.6;margin:0 0 20px}
+  .who{background:#fff;border:1px solid #F1DDD2;border-radius:16px;padding:12px 14px;margin-bottom:18px;font-size:15px}
+  .who b{font-size:17px}
+  a.btn{display:block;text-decoration:none;border-radius:16px;padding:16px;font-weight:800;font-size:17px;margin-bottom:10px}
+  .pri{background:#E9694A;color:#fff}
+  .sec{background:#fff;color:#E9694A;border:1.5px solid #E9694A;font-size:15px!important;padding:13px!important}
+  .small{font-size:12.5px;color:#B49C91;margin-top:14px}
+  .err{color:#C9362B}
+</style>
+</head><body>
+<div class="box">
+  <img class="ic" src="splash-icon.png" alt="">
+  <h1>심장검사 결과 받기</h1>
+  <div id="who" class="who" hidden></div>
+  <p id="msg">멍냥체크 앱으로 결과를 보내고 있어요…</p>
+  <a class="btn pri" id="open" href="#">멍냥체크로 받기</a>
+  <a class="btn sec" id="web" href="#">앱 없이 웹에서 보기</a>
+  <div class="small" id="note"></div>
+</div>
+<script>
+(function () {
+  var PKG = 'com.lawbody.meongnyang';
+  var m = location.hash.match(/[#&]r=([A-Za-z0-9_\-]+)/);
+  var $ = function (id) { return document.getElementById(id); };
+  if (!m) {
+    $('msg').innerHTML = '<span class="err">QR 내용을 읽지 못했어요.</span><br>병원에 다시 보여달라고 해주세요.';
+    $('open').hidden = $('web').hidden = true; return;
+  }
+  var r = m[1];
+  // 누구 결과인지 미리 보여주기
+  try {
+    var x = JSON.parse(decodeURIComponent(escape(atob(r.replace(/-/g, '+').replace(/_/g, '/')))));
+    $('who').innerHTML = '<b>' + (x.n || '') + '</b> · ' + (x.d || '') + (x.h ? '<br><span style="color:#8C7167;font-size:13.5px">' + x.h + '</span>' : '');
+    $('who').hidden = false;
+  } catch (e) {}
+  var play = 'https://play.google.com/store/apps/details?id=' + PKG + '&referrer=' + encodeURIComponent('r=' + r);
+  var intent = 'intent://exam?r=' + r + '#Intent;scheme=meongnyang;package=' + PKG +
+               ';S.browser_fallback_url=' + encodeURIComponent(play) + ';end';
+  var webUrl = 'https://lawbody1074.github.io/meongnyang-web/#r=' + r;
+  var android = /Android/i.test(navigator.userAgent);
+  $('web').href = webUrl;
+  if (android) {
+    $('open').href = intent;
+    $('note').textContent = '앱이 없으면 플레이스토어로 가요. 설치하고 열면 이 결과가 바로 들어가요.';
+    setTimeout(function () { location.href = intent; }, 300);   // 앱 있으면 바로 열림, 없으면 플레이스토어
+    setTimeout(function () { $('msg').textContent = '앱이 열리지 않으면 아래 버튼을 눌러주세요.'; }, 2500);
+  } else {
+    $('open').hidden = true;
+    $('msg').textContent = '멍냥체크 앱은 안드로이드 폰용이에요. 아래에서 웹으로 볼 수 있어요.';
+  }
+})();
+</script>
+</body></html>
