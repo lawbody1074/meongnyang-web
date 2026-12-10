@@ -30,7 +30,7 @@ function load() {
     pets = [p];
   }
   pets.forEach(p => { p.recs = p.recs || []; p.exams = p.exams || []; });
-  return { pets, ci: Math.min(d.ci || 0, pets.length - 1), hospital: { ...DEF.hospital, ...d.hospital }, prefs: { ...DEF.prefs, ...d.prefs } };
+  return { pets, ci: Math.min(d.ci || 0, pets.length - 1), hospital: { ...DEF.hospital, ...d.hospital }, prefs: { ...DEF.prefs, ...d.prefs }, memos: Array.isArray(d.memos) ? d.memos : [] };
 }
 let D = load();
 // D.pet / D.recs / D.exams = 지금 고른 아이 (저장에는 안 들어감)
@@ -40,7 +40,7 @@ Object.defineProperties(D, {
   exams: { get: () => D.pets[D.ci].exams, set: v => { D.pets[D.ci].exams = v; } },
 });
 function save() {
-  const s = JSON.stringify({ pets: D.pets, ci: D.ci, hospital: D.hospital, prefs: D.prefs });
+  const s = JSON.stringify({ pets: D.pets, ci: D.ci, hospital: D.hospital, prefs: D.prefs, memos: D.memos || [] });
   try { A ? A.save(s) : localStorage.setItem('mnc', s); } catch (e) {}
 }
 function applyTheme() {
@@ -91,7 +91,7 @@ let cleanup = null;
 function go(name, opt) {
   if (cleanup) { cleanup(); cleanup = null; }
   document.body.classList.toggle('night', name === 'measure');
-  ({ home, measure, records, logs: logRecords, sum: petSummary })[name](opt);
+  ({ home, measure, records, logs: logRecords, sum: petSummary, memo: memoPage })[name](opt);
   if (history.state?.s !== name) history.pushState({ s: name }, '');
 }
 window.addEventListener('popstate', () => {
@@ -360,6 +360,7 @@ function openDrawer() {
     <button class="dr-it sub" id="dQr"><span>📷</span>QR로 심장검사 결과 받기</button>
     <button class="dr-it sub" id="dRec"><span>📤</span>기록 병원으로 보내기</button>
     <div class="dr-lbl">앱</div>
+    <button class="dr-it sub" id="dMemo"><span>📝</span>메모</button>
     <button class="dr-it sub" id="dSet"><span>⚙️</span>설정</button>
     <div class="dr-foot">멍냥체크${A && A.version ? ' · 앱 ' + esc(A.version()) : A ? ' · 앱 0.9 이하' : ''}</div></nav>`;
   drawer.hidden = false;
@@ -374,6 +375,7 @@ function openDrawer() {
     else if (t.id === 'dRec') sendRecords();
     else if (t.id === 'dHos') hospitalSet();
     else if (t.id === 'dSet') appSettings();
+    else if (t.id === 'dMemo') go('memo');
   };
 }
 function closeDrawer() { drawer.hidden = true; }
@@ -1120,6 +1122,77 @@ function logHome(f) {
     <button class="pastbtn" id="past">🕘 지난 ${F.short} 넣기</button>
     <button class="cta" id="go">${featIc(f)} ${F.short} 적기</button>
     ${f === 'glu' ? duoCards() : ''}`;
+}
+
+// ================= 메모 (아이 상관없이 하나로, 폰에만 저장) =================
+// 새 메모 / 지난 메모를 누르면 그 자리에서 아래로 펼쳐지는 메모장 (화면 약 1/3)
+function memoWhen(t) {
+  const d = new Date(t), now = new Date(), hm = `${d.getHours() < 12 ? '오전' : '오후'} ${d.getHours() % 12 || 12}:${pad2(d.getMinutes())}`;
+  if (dkey(t) === dkey(+now)) return '오늘 ' + hm;
+  if (dkey(t) === dkey(+now - 864e5)) return '어제';
+  return dayW(t);
+}
+function memoPage() {
+  cur = 'memo';
+  D.memos = D.memos || [];
+  const ms = [...D.memos].sort((a, b) => b.u - a.u);
+  const first = t => (t.split('\n').find(l => l.trim()) || '').trim(), rest = t => t.split('\n').filter(l => l.trim()).slice(1).join(' ');
+  app.innerHTML = `
+  <div class="bar"><button class="ib" id="back">‹</button><h1>메모</h1></div>
+  <div class="body">
+    <button class="cta" id="mNew">＋ 새 메모</button>
+    <div class="mbox" id="mb-new"><div><div class="mpad"></div></div></div>
+    ${ms.length ? `<div class="card mlist">${ms.map(m => `<div class="mi" data-id="${m.id}"><button class="mh"><i>${memoWhen(m.u)}</i><b>${esc(first(m.text))}</b>${rest(m.text) ? `<small>${esc(rest(m.text))}</small>` : ''}</button>
+      <div class="mbox"><div><div class="mpad"></div></div></div></div>`).join('')}</div>` : ''}
+  </div>`;
+  let open = null;   // { box, id, ta, orig }
+  const saveOpen = quiet => {
+    if (!open || !open.ta) return false;
+    const v = open.ta.value.replace(/\s+$/, '');
+    if (!v.trim() || v === open.orig) return false;
+    const now = Date.now();
+    if (open.id) { const m = D.memos.find(x => x.id === open.id); if (m) { m.text = v; m.u = now; } }
+    else D.memos.push({ id: now, t: now, u: now, text: v });
+    save(); if (!quiet) toast('저장했어요'); open.orig = v; return true;
+  };
+  const shut = () => { if (!open) return; const b = open.box; b.classList.remove('open'); open = null; setTimeout(() => { if (!b.classList.contains('open')) b.querySelector('.mpad').innerHTML = ''; }, 320); };
+  const editor = (box, id, text) => {
+    box.querySelector('.mpad').innerHTML = `<textarea class="mta">${esc(text)}</textarea>
+      <div class="mbtn"><button data-a="close">닫기</button><button data-a="save" class="pri">저장</button></div>`;
+    const ta = box.querySelector('textarea'); open = { box, id, ta, orig: text };
+    setTimeout(() => { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }, 320);
+  };
+  const viewer = (box, m) => {
+    box.querySelector('.mpad').innerHTML = `<div class="mview">${esc(m.text)}</div>
+      <div class="mbtn"><button data-a="del" class="del">지우기</button><button data-a="close">닫기</button><button data-a="edit" class="pri">수정</button></div>`;
+    open = { box, id: m.id, ta: null };
+  };
+  const toggle = (box, fill) => {
+    if (open && open.box === box) { saveOpen(); shut(); return; }
+    if (open) { saveOpen(); shut(); }
+    fill(); requestAnimationFrame(() => box.classList.add('open'));
+  };
+  $('#back').onclick = () => history.back();
+  $('#mNew').onclick = () => { const b = $('#mb-new'); toggle(b, () => editor(b, 0, '')); };
+  app.querySelectorAll('.mi').forEach(el => {
+    const id = +el.dataset.id, box = el.querySelector('.mbox');
+    el.querySelector('.mh').onclick = () => toggle(box, () => viewer(box, D.memos.find(x => x.id === id)));
+  });
+  app.querySelector('.body').addEventListener('click', e => {
+    const a = e.target.closest('[data-a]'); if (!a || !open) return;
+    const act = a.dataset.a;
+    if (act === 'save') { if (saveOpen()) memoPage(); else if (!open.ta.value.trim()) toast('글자를 적어주세요'); else shut(); }
+    else if (act === 'close') {
+      if (open.ta && open.ta.value.trim() && open.ta.value.replace(/\s+$/, '') !== open.orig && !a.dataset.sure) { a.dataset.sure = 1; a.textContent = '저장 안 하고 닫기'; return; }
+      shut();
+    }
+    else if (act === 'edit') { const m = D.memos.find(x => x.id === open.id); const box = open.box; editor(box, m.id, m.text); }
+    else if (act === 'del') {
+      if (!a.dataset.sure) { a.dataset.sure = 1; a.textContent = '한 번 더 누르면 지워요'; return; }
+      D.memos = D.memos.filter(x => x.id !== open.id); save(); toast('지웠어요'); memoPage();
+    }
+  });
+  cleanup = () => { if (saveOpen(true)) toast('메모를 저장했어요'); };   // 화면을 나가면 쓰던 메모 저절로 저장
 }
 
 // ================= 기록 모아보기 (메뉴 맨 위 아이 이름) =================
