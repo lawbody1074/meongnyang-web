@@ -510,3 +510,4 @@ button.rec.exr b{color:var(--navy);font-size:14px}
 .mh b{display:block;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:80px}
 .mh small{display:block;color:var(--mute);font-size:12.5px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mh i{font-style:normal;font-size:11.5px;color:var(--mute);float:right;margin-top:3px}
+.exframe{display:block;flex:none;width:calc(100% + 32px);height:66vh;margin:-18px -16px 0;border:0;border-radius:22px 22px 0 0;background:#EEF2F7}

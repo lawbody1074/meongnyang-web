@@ -29,8 +29,7 @@
   <label>병원<input id="h" value="보듬 동물병원"></label>
   <label>날짜<input id="d" type="date"></label>
   <label>몸무게 (kg)<input id="w" value="5.2" inputmode="decimal"></label>
-  <label>한 줄 요약<input id="s" value="좌심방이 조금 커졌어요. 6개월 뒤 다시 봐요."></label>
-  <div id="ms"></div>
+  <label>단계 6자리 (이첨판·삼첨판·좌심방·좌심실·수축력·폐동맥, 0~3)<input id="lv" value="120110" inputmode="numeric"></label>
   <button id="go">📱 앱으로 보내기</button>
 </div>
 <div class="main">← 여기엔 원래 보호자 화면(심장 그림)이 있어요</div>
@@ -41,17 +40,19 @@
   <div class="mute" id="sz" style="color:#999"></div>
 </div></div>
 <script>
-  const M = [['좌심방/대동맥 비율 (LA/Ao)', 1.9, '', 0.9, 1.6, 'LA'], ['좌심실 크기 (LVIDDN)', 1.8, '', 1.2, 1.7, 'LV'],
-             ['우심방 크기', 1.0, '', 0, 1.2, 'RA'], ['우심실 크기', 1.0, '', 0, 1.2, 'RV']];
   document.getElementById('d').value = new Date().toISOString().slice(0, 10);
-  document.getElementById('ms').innerHTML = M.map((m, i) => `<div class="row"><label>${m[0]}<input value="${m[1]}" data-i="${i}"></label>
-    <label>정상 ${m[3]}~${m[4]}<input disabled value="${m[5]}"></label></div>`).join('');
-  const b64u = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  // 보호자 화면과 같은 #e= 형식 만들기
+  function enc(A) {
+    const b = [], vu = n => { do { const x = n % 128; n = Math.floor(n / 128); b.push(n ? x | 128 : x); } while (n); };
+    const num = v => { if (v == null) { vu(0); return; } let k = 0, i = 0; for (; k < 4; k++) { i = Math.round(v * Math.pow(10, k)); if (String(i / Math.pow(10, k)) === String(v)) break; } vu(4 * (i < 0 ? -2 * i - 1 : 2 * i) + k + 1); };
+    const str = s => { if (/^\d{6}$/.test(s)) { vu(2 * Number(s) + 1); return; } const u = new TextEncoder().encode(s); vu(2 * u.length); u.forEach(x => b.push(x)); };
+    b.push(32 | (A[4] ? 1 : 0)); str(A[0]); str(A[1]); num(A[2]); str(A[3]); if (A[4]) A[4][0].concat(A[4][1]).forEach(num);
+    let s = ''; Uint8Array.from(b).forEach(x => s += String.fromCharCode(x)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
   document.getElementById('go').onclick = () => {
-    document.querySelectorAll('[data-i]').forEach(e => M[e.dataset.i][1] = +e.value);
-    const x = { v: 1, d: d.value, h: h.value, n: n.value, s: s.value, m: M };
-    if (+w.value > 0) x.w = +w.value;
-    const url = 'https://lawbody1074.github.io/meongnyang-web/e.html#r=' + b64u(JSON.stringify(x));
+    const e = enc([n.value, d.value, null, lv.value.replace(/\D/g, '').padEnd(6, '0').slice(0, 6), [[7, 30, 7], [10, 18, 10]]]);
+    let url = 'https://lawbody1074.github.io/meongnyang-web/e.html#e=' + e + '&h=' + encodeURIComponent(h.value);
+    if (+w.value > 0) url += '&w=' + (+w.value);
     const q = qrcode(0, 'M'); q.addData(url); q.make();
     img.src = q.createDataURL(8, 2); sz.textContent = url.length + '글자';
     ov.classList.add('on');

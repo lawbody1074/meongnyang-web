@@ -1780,10 +1780,24 @@ function addHospWeight(x) {
 }
 const Exam = (() => {
   const b64d = s => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/'))));
+  // 보호자 화면 데이터(e) → 저장 형태 {v:2, e, n, d, h, w}
+  function v2(e, h, w) {
+    try { const i = PKD.info(e); if (!i.d) return null; return { v: 2, e, n: i.n, d: i.d, h: h || '', w: +w > 0 ? +w : undefined }; } catch (er) { return null; }
+  }
   function decode(text) {
-    const m = String(text).match(/[#&?]r=([A-Za-z0-9_\-]+)/);
+    text = String(text);
+    const pe = text.match(/[#&?]e=([A-Za-z0-9_\-]+)/);
+    if (pe) {   // QR: e.html#e=…&h=병원&w=몸무게
+      const g = k => { const m = text.match(new RegExp('[#&?]' + k + '=([^&#]*)')); try { return m ? decodeURIComponent(m[1]) : ''; } catch (er) { return ''; } };
+      return v2(pe[1], g('h'), g('w'));
+    }
+    const m = text.match(/[#&?]r=([A-Za-z0-9_\-]+)/);
     if (!m) return null;
-    try { const x = JSON.parse(b64d(m[1])); return x && x.v === 1 && Array.isArray(x.m) ? x : null; } catch (e) { return null; }
+    try {
+      const x = JSON.parse(b64d(m[1]));
+      if (x && x.v === 2 && x.e) return v2(x.e, x.h, x.w);
+      return x && x.v === 1 && Array.isArray(x.m) ? x : null;
+    } catch (e) { return null; }
   }
   const state = (row) => { const [, v, , lo, hi] = row; return v > hi ? 'hi' : v < lo ? 'lo' : 'ok'; };
   const WORD = { hi: '커요', lo: '작아요', ok: '정상' };
@@ -1798,6 +1812,8 @@ const Exam = (() => {
   }
 
   function view(x) {
+    if (x.v === 2) return `<iframe class="exframe" src="h.html#e=${x.e}" title="심장 검사 결과"></iframe>
+      ${x.w ? `<div class="mute" style="text-align:center;margin-top:8px">🏥 병원에서 측정한 몸무게 <b style="color:var(--ink)">${x.w}kg</b> · 몸무게 기록에 넣었어요</div>` : ''}`;
     const rows = x.m.map(r => { const st = state(r);
       return `<div class="exrow"><span>${esc(r[0])}</span><b class="${st}">${WORD[st]}</b><span class="mute">${r[1]}${esc(r[2] || '')}</span></div>`; }).join('');
     return `<div class="exhead"><div class="mute">${esc(x.d)} · ${esc(x.h || '')}</div>

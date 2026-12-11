@@ -29,11 +29,21 @@
   <a class="btn sec" id="web" href="#">앱 없이 웹에서 보기</a>
   <div class="small" id="note"></div>
 </div>
+<script src="pk.js"></script>
 <script>
 (function () {
   var PKG = 'com.lawbody.meongnyang';
-  var m = location.hash.match(/[#&]r=([A-Za-z0-9_\-]+)/);
   var $ = function (id) { return document.getElementById(id); };
+  var h = location.hash, who = null;
+  // 보호자 화면 QR: #e=데이터&h=병원&w=몸무게 → 앱으로 넘길 r 로 묶기
+  var me = h.match(/[#&]e=([A-Za-z0-9_\-]+)/);
+  if (me) {
+    var g = function (k) { var x = h.match(new RegExp('[#&]' + k + '=([^&#]*)')); try { return x ? decodeURIComponent(x[1]) : ''; } catch (e) { return ''; } };
+    var o = { v: 2, e: me[1] }; if (g('h')) o.h = g('h'); if (+g('w') > 0) o.w = +g('w');
+    try { var i = PKD.info(me[1]); who = { n: i.n, d: i.d, h: o.h }; } catch (e) {}
+    h = '#r=' + btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  var m = h.match(/[#&]r=([A-Za-z0-9_\-]+)/);
   if (!m) {
     $('msg').innerHTML = '<span class="err">QR 내용을 읽지 못했어요.</span><br>병원에 다시 보여달라고 해주세요.';
     $('open').hidden = $('web').hidden = true; return;
@@ -41,7 +51,7 @@
   var r = m[1];
   // 누구 결과인지 미리 보여주기
   try {
-    var x = JSON.parse(decodeURIComponent(escape(atob(r.replace(/-/g, '+').replace(/_/g, '/')))));
+    var x = who || JSON.parse(decodeURIComponent(escape(atob(r.replace(/-/g, '+').replace(/_/g, '/')))));
     $('who').innerHTML = '<b>' + (x.n || '') + '</b> · ' + (x.d || '') + (x.h ? '<br><span style="color:#8C7167;font-size:13.5px">' + x.h + '</span>' : '');
     $('who').hidden = false;
   } catch (e) {}
