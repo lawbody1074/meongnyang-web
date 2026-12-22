@@ -1958,6 +1958,24 @@ home();
 Exam.fromUrl();
 Exam.fromApp();
 window.__mncExam = () => Exam.fromApp();
+
+// ================= 앱 업데이트 안내 =================
+// 플레이스토어에 올린 가장 최신 앱 버전. 새 AAB를 올리고 승인되면 이 숫자만 올리면 됨.
+const LATEST_APP = '0.19';   // 0.20 승인되면 '0.20'으로
+const PLAY = 'https://play.google.com/store/apps/details?id=com.lawbody.meongnyang';
+const verNum = v => String(v || '0').split('.').reduce((a, x, i) => a + (+x || 0) / Math.pow(1000, i), 0);
+function updateNotice() {
+  if (!A || !A.version) return;
+  const v = A.version(); if (!v || verNum(v) >= verNum(LATEST_APP)) return;
+  if (D.prefs.updSkip === LATEST_APP) return;
+  const b = document.createElement('div'); b.className = 'upd';
+  b.innerHTML = `<span>새 버전이 나왔어요</span><button class="go">업데이트</button><button class="x" aria-label="닫기">✕</button>`;
+  b.querySelector('.go').onclick = () => { if (A.openUrl) A.openUrl(PLAY); else toast('플레이스토어에서 멍냥체크를 업데이트해 주세요'); };
+  b.querySelector('.x').onclick = () => { D.prefs.updSkip = LATEST_APP; save(); b.remove(); };
+  document.body.appendChild(b);
+}
+setTimeout(updateNotice, 1500);
+
 syncAlarms();
 takeShared();
 window.__mnc = { go, D, result, Exam, hospitalSet, showRecordQR, sendRecords, recordText, packRecords, openDrawer, petPicker, petEdit, appSettings }; // 화면 확인용
