@@ -51,7 +51,7 @@
   }
   document.getElementById('go').onclick = () => {
     const e = enc([n.value, d.value, null, lv.value.replace(/\D/g, '').padEnd(6, '0').slice(0, 6), [[7, 30, 7], [10, 18, 10]]]);
-    let url = 'https://lawbody1074.github.io/meongnyang-web/e.html#e=' + e + '&h=' + encodeURIComponent(h.value);
+    let url = location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '') + 'e.html#e=' + e + '&h=' + encodeURIComponent(h.value);
     if (+w.value > 0) url += '&w=' + (+w.value);
     const q = qrcode(0, 'M'); q.addData(url); q.make();
     img.src = q.createDataURL(8, 2); sz.textContent = url.length + '글자';

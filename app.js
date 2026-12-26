@@ -1,4 +1,6 @@
 /* 멍냥체크 웹 화면. 폰 앱(껍데기) 안에서는 window.Android 다리로 진동·저장·카톡을 씀 */
+// 화면이 올라가 있는 주소 (공유 링크·QR에 씀). 앱 안 오프라인 화면일 때는 기본 주소로.
+const SITE = /^https?:$/.test(location.protocol) ? location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '') : 'https://meongnyang-check.web.app/';
 (() => {
 'use strict';
 const A = window.Android || null;              // 앱 안에서만 있음
@@ -545,7 +547,7 @@ async function packRecords() {
     const z = new Uint8Array(await new Response(new Blob([txt]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
     let b = ''; z.forEach(c => b += String.fromCharCode(c)); txt = btoa(b); mark = 'z';
   } else txt = btoa(unescape(encodeURIComponent(txt)));
-  return { url: 'https://lawbody1074.github.io/meongnyang-web/v.html#' + mark + txt.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), x };
+  return { url: SITE + 'v.html#' + mark + txt.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), x };
 }
 function loadQRGen() {
   return window.qrcode ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'qrcode.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });

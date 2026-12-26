@@ -58,7 +58,7 @@
   var play = 'https://play.google.com/store/apps/details?id=' + PKG + '&referrer=' + encodeURIComponent('r=' + r);
   var intent = 'intent://exam?r=' + r + '#Intent;scheme=meongnyang;package=' + PKG +
                ';S.browser_fallback_url=' + encodeURIComponent(play) + ';end';
-  var webUrl = 'https://lawbody1074.github.io/meongnyang-web/#r=' + r;
+  var webUrl = location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '') + '#r=' + r;
   var android = /Android/i.test(navigator.userAgent);
   $('web').href = webUrl;
   if (android) {
