@@ -414,9 +414,9 @@ const HOSPITALS = [
 ];
 // 아는 병원의 사이트 (이름이 맞으면 사이드바 '병원 바로가기'에 자동으로 들어감)
 const HOSP_LINKS = [
-  { keys: ['보듬'], links: ['https://blog.naver.com/bodeum_ah', 'https://www.instagram.com/bodeum_ah/', 'https://www.threads.com/@bodeum_ah'] },
+  { keys: ['보듬'], links: ['https://blog.naver.com/bodeum_ah', 'https://www.instagram.com/bodeum_ah/'] },
   { keys: ['w동물의료', 'W동물의료', '더블유동물의료'], links: ['https://blog.naver.com/wamc2019'] },
-  { keys: ['김현태', '김동민'], links: ['https://blog.naver.com/skyanimalh', 'https://www.instagram.com/khtkdmamc/', 'https://www.threads.com/@khtkdmamc'] },
+  { keys: ['김현태', '김동민'], links: ['https://blog.naver.com/skyanimalh', 'https://www.instagram.com/khtkdmamc/'] },
 ];
 const knownLinks = n => { const q = String(n || '').replace(/\s/g, ''); const h = q.length >= 2 && HOSP_LINKS.find(h => h.keys.some(k => q.toLowerCase().includes(k.toLowerCase()))); return h ? h.links : []; };
 const hospLinks = () => { const all = [...knownLinks(D.hospital.name), ...(D.hospital.links || [])]; return all.filter((u, i) => all.indexOf(u) === i); };
