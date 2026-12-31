@@ -382,6 +382,7 @@ function openDrawer() {
     <div class="dr-lbl">기능</div>
     ${MENU.map(k => `<button class="dr-it main${(D.prefs.feat || 'breath') === k ? ' on' : ''}" data-feat="${k}" style="--fc:${FEATS[k].color};--fb:${FBG[k]}"><span>${featIc(k)}</span>${FEATS[k].name}</button>`).join('')}
     <div class="dr-lbl">병원</div>
+    ${D.hospital.name ? `<button class="dr-it hgo" id="dGo"><span>🏥</span><b>${esc(D.hospital.name)}</b><i>${hospLinks().map(u => linkKind(u)[1]).filter((x, i, a) => a.indexOf(x) === i).join('') || '<small>사이트 추가 ›</small>'}</i></button>` : ''}
     <button class="dr-it sub" id="dHos"><span>🏥</span>다니는 병원${D.hospital.name ? `<em>${esc(D.hospital.name)}</em>` : ''}</button>
     <button class="dr-it sub" id="dQr"><span>📷</span>QR로 심장검사 결과 받기</button>
     <button class="dr-it sub" id="dRec"><span>📤</span>기록 병원으로 보내기</button>
@@ -400,6 +401,7 @@ function openDrawer() {
     else if (t.id === 'dQr') Exam.scan();
     else if (t.id === 'dRec') sendRecords();
     else if (t.id === 'dHos') hospitalSet();
+    else if (t.id === 'dGo') hospGo();
     else if (t.id === 'dSet') appSettings();
     else if (t.id === 'dMemo') go('memo');
   };
@@ -410,6 +412,39 @@ function closeDrawer() { drawer.hidden = true; }
 const HOSPITALS = [
   { keys: ['보듬'], name: '보듬동물병원', area: '가야동', ch: '_UieBxb', logo: 'hosp-bodeum.png' },
 ];
+// 아는 병원의 사이트 (이름이 맞으면 사이드바 '병원 바로가기'에 자동으로 들어감)
+const HOSP_LINKS = [
+  { keys: ['보듬'], links: ['https://blog.naver.com/bodeum_ah', 'https://www.instagram.com/bodeum_ah/', 'https://www.threads.com/@bodeum_ah'] },
+  { keys: ['w동물의료', 'W동물의료', '더블유동물의료'], links: ['https://blog.naver.com/wamc2019'] },
+  { keys: ['김현태', '김동민'], links: ['https://blog.naver.com/skyanimalh', 'https://www.instagram.com/khtkdmamc/', 'https://www.threads.com/@khtkdmamc'] },
+];
+const knownLinks = n => { const q = String(n || '').replace(/\s/g, ''); const h = q.length >= 2 && HOSP_LINKS.find(h => h.keys.some(k => q.toLowerCase().includes(k.toLowerCase()))); return h ? h.links : []; };
+const hospLinks = () => { const all = [...knownLinks(D.hospital.name), ...(D.hospital.links || [])]; return all.filter((u, i) => all.indexOf(u) === i); };
+function linkKind(u) {
+  const h = (String(u).match(/^https?:\/\/([^/?#]+)/i) || [])[1] || '';
+  if (/blog\.naver\.com|tistory\.com|blog\.daum/i.test(h)) return ['blog', '📝', '블로그'];
+  if (/instagram\.com/i.test(h)) return ['insta', '📷', '인스타그램'];
+  if (/threads\.(net|com)/i.test(h)) return ['threads', '🧵', '스레드'];
+  if (/youtube\.com|youtu\.be/i.test(h)) return ['youtube', '▶️', '유튜브'];
+  if (/pf\.kakao\.com/i.test(h)) return ['kakao', '💬', '카카오톡 채널'];
+  if (/map\.naver|naver\.me|place\.map/i.test(h)) return ['map', '📍', '지도'];
+  return ['web', '🌐', '홈페이지'];
+}
+const cleanUrl = v => { v = String(v || '').trim().match(/(https?:\/\/)?([\w-]+\.)+[a-z]{2,}(\/\S*)?/i)?.[0] || ''; return v && !/^https?:/i.test(v) ? 'https://' + v : v; };
+function openLink(u) {
+  track('hospital_link', { type: linkKind(u)[0] });
+  try { if (A && A.openUrl) return A.openUrl(u); } catch (e) {}
+  window.open(u, '_blank');
+}
+function hospGo() {
+  const L = hospLinks();
+  if (!L.length) return hospitalSet();
+  if (L.length === 1) return openLink(L[0]);
+  openSheet(`<h2>🏥 ${esc(D.hospital.name)}</h2>
+    ${L.map((u, i) => { const k = linkKind(u); return `<button class="pick" data-u="${i}"><span>${k[1]}</span><b>${k[2]}<small>${esc(u.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))}</small></b><i class="go">열기 ›</i></button>`; }).join('')}
+    <button class="cta light" data-close>닫기</button>`);
+  sheetCard.querySelectorAll('[data-u]').forEach(b => b.onclick = () => { closeSheet(); openLink(L[+b.dataset.u]); });
+}
 const nameFrom = t => String(t || '').split(/\n/)[0].replace(/https?:\S+/, '').trim().slice(0, 30);
 const chOf = t => { const m = String(t || '').match(/pf\.kakao\.com\/(_[A-Za-z0-9]+)/); return m ? m[1] : ''; };
 let hospOpen = null;   // 다니는 병원 창이 열려 있을 때: 복사한 링크 확인용
@@ -470,6 +505,9 @@ function hospitalSet(offer) {
         ${KSHOT}
         <div class="hmrow"><input type="text" id="sHc" placeholder="또는 카톡 주소 붙여넣기" autocomplete="off" enterkeyhint="done"><button class="pill2" id="hmok">연결</button></div></div>`}
     <div id="hoffer"></div>
+    <div class="hlinks"><b>🔗 병원 사이트 <small class="mute">(블로그·인스타·스레드 등, 안 해도 돼요)</small></b>
+      <div id="hlist"></div>
+      <div class="hmrow"><input type="text" id="sHl" placeholder="사이트 주소 붙여넣기" autocomplete="off" enterkeyhint="done" inputmode="url"><button class="pill2" id="hlok">추가</button></div></div>
     <button class="cta" id="sOk">저장</button>`);
   const reopen = () => { draw(); bind(); };
   // 복사해 둔 카톡 링크가 있으면 "연결할까요?" 물어보기
@@ -487,8 +525,25 @@ function hospitalSet(offer) {
     let t = ''; try { t = A.readClip(); } catch (e) {}
     const id = chOf(t); if (id && id !== lastClip) { lastClip = id; lastText = t; offerBox(id); }
   };
+  const drawLinks = () => {
+    const el = $('#hlist'); if (!el) return;
+    const kn = knownLinks($('#sHn').value), my = D.hospital.links || [];
+    el.innerHTML = kn.map(u => `<div class="hl"><span>${linkKind(u)[1]}</span><em>${esc(linkKind(u)[2])}</em><small class="mute">자동</small></div>`).join('')
+      + my.filter(u => !kn.includes(u)).map(u => `<div class="hl"><span>${linkKind(u)[1]}</span><em>${esc(linkKind(u)[2])}</em><small class="mute">${esc(u.replace(/^https?:\/\/(www\.)?/, '').slice(0, 26))}</small><button data-del="${esc(u)}" aria-label="지우기">×</button></div>`).join('');
+    el.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { D.hospital.links = (D.hospital.links || []).filter(x => x !== b.dataset.del); save(); drawLinks(); });
+  };
   const bind = () => {
     const inp = $('#sHn');
+    inp.addEventListener('input', drawLinks); drawLinks();
+    const hl = $('#sHl'), hlok = $('#hlok');
+    hl.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); hlok.click(); } };
+    hlok.onclick = () => {
+      const u = cleanUrl(hl.value);
+      if (!u) return toast('https:// 로 시작하는 주소를 넣어주세요');
+      if (linkKind(u)[0] === 'kakao') return toast('카톡 주소는 위 카톡 연결에 넣어주세요');
+      D.hospital.links = [...(D.hospital.links || []).filter(x => x !== u), u].slice(-6); save();
+      hl.value = ''; drawLinks(); toast(linkKind(u)[2] + ' 추가했어요');
+    };
     inp.oninput = () => {
       const q = inp.value.replace(/\s/g, '');
       if (q.length < 2) return;
