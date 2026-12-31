@@ -1332,7 +1332,7 @@ function heartHome() {
   return `<div class="card" id="lastCard">
       <div class="lbl">심장검사 결과</div>
       ${ex.length ? ex.map(({ e, i }) => `<button class="rec exr" data-ex="${i}"><i style="background:#C8463D"></i><span>${esc(e.d)}${e.h ? ` <small class="mute">${esc(e.h)}</small>` : ''}</span><b>보기 ›</b></button>`).join('')
-        : `<div class="ht-empty">${IC_HEART}<div><b>아직 받은 결과가 없어요</b><div class="mute">병원에서 심장검사 후 QR을 찍으면<br>여기에 모여요</div></div></div>`}
+        : `<div class="ht-empty">${IC_HEART}<div><b>아직 받은 결과가 없어요</b><div class="mute">병원에서 심장검사 후 QR을 찍으면<br>여기에 모여요</div><div class="mute" style="font-size:12.5px;margin-top:4px">※ 멍냥체크와 연동된 일부 병원에서만 받을 수 있어요</div></div></div>`}
     </div>
     <button class="cta" id="go">📷 QR로 결과 받기</button>`;
 }
@@ -1875,6 +1875,7 @@ const Exam = (() => {
 
   function scan() {
     openSheet(`<h2>📷 QR로 심장검사 결과 받기</h2>
+      <div class="mute" style="text-align:center;font-size:13px;margin:-4px 0 8px">멍냥체크와 연동된 일부 병원에서만 받을 수 있어요.<br>다니는 병원에 QR 결과를 주는지 먼저 물어보세요.</div>
       <div class="qrhow">
         <div class="qstep"><i>1</i><svg viewBox="0 0 120 110"><rect x="0" y="0" width="120" height="110" rx="12" fill="#F3E6DC"/>
           <rect x="28" y="14" width="64" height="80" rx="4" fill="#fff" stroke="#3B2A23" stroke-width="2.5" transform="rotate(-3 60 54)"/>
