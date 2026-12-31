@@ -1,5 +1,24 @@
 /* 멍냥체크 웹 화면. 폰 앱(껍데기) 안에서는 window.Android 다리로 진동·저장·카톡을 씀 */
 // 화면이 올라가 있는 주소 (공유 링크·QR에 씀). 앱 안 오프라인 화면일 때는 기본 주소로.
+// ---------- 사용 통계 (Firebase/Google 애널리틱스) ----------
+// 메뉴 열기·핵심 행동 횟수만 보냄. 이름·측정값 같은 기록 내용은 절대 안 보냄. 설정에서 끌 수 있음.
+const GA_ID = 'G-V1CEW5EXK2';
+let gaOn = false;
+function statsOn() { return !(window.D && D.prefs && D.prefs.stats === false); }
+function gaInit() {
+  if (gaOn || !statsOn() || !/^https?:$/.test(location.protocol)) return;
+  gaOn = true;
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function () { dataLayer.push(arguments); };
+  gtag('js', new Date());
+  gtag('config', GA_ID, { send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false });
+  try { if (window.Android && Android.version) gtag('set', 'user_properties', { app_version: Android.version() }); } catch (e) {}
+  const sc = document.createElement('script'); sc.async = true; sc.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
+  document.head.appendChild(sc);
+}
+function track(name, params) {
+  try { if (!statsOn()) return; gaInit(); if (window.gtag) gtag('event', name, params || {}); } catch (e) {}
+}
 const SITE = /^https?:$/.test(location.protocol) ? location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '') : 'https://meongnyang-check.web.app/';
 (() => {
 'use strict';
@@ -35,6 +54,7 @@ function load() {
   return { pets, ci: Math.min(d.ci || 0, pets.length - 1), hospital: { ...DEF.hospital, ...d.hospital }, prefs: { ...DEF.prefs, ...d.prefs }, memos: Array.isArray(d.memos) ? d.memos : [] };
 }
 let D = load();
+window.D = D;
 // D.pet / D.recs / D.exams = 지금 고른 아이 (저장에는 안 들어감)
 Object.defineProperties(D, {
   pet: { get: () => D.pets[D.ci] },
@@ -94,6 +114,7 @@ function go(name, opt) {
   if (cleanup) { cleanup(); cleanup = null; }
   document.body.classList.toggle('night', name === 'measure');
   ({ home, measure, records, logs: logRecords, sum: petSummary, memo: memoPage })[name](opt);
+  if (name !== 'home') track('page_open', { page: name });
   if (history.state?.s !== name) history.pushState({ s: name }, '');
 }
 window.addEventListener('popstate', () => {
@@ -595,6 +616,7 @@ async function showRecordQR() {
   const [{ url, x }] = await Promise.all([packRecords(), loadQRGen()]);
   const q = qrcode(0, 'L'); q.addData(url); q.make();
   const cnt = [['호흡수', x.b.length], ['체온', x.tp.length], ['몸무게', x.w.length], ['혈당', x.g.length]].filter(c => c[1]);
+  track('send_hospital', { via: 'qr' });
   openSheet(`<h2>📋 QR로 보여주기</h2>
     <ol class="steps"><li><span>이 화면을 <b>병원 직원</b>에게 보여줘요</span></li><li><span>직원이 폰 카메라로 찍으면 <b>${esc(D.pet.name)}의 기록</b>이 열려요</span></li></ol>
     <div class="qrshow"><img src="${q.createDataURL(6, 3)}" alt="기록 QR"></div>
@@ -603,15 +625,19 @@ async function showRecordQR() {
 }
 
 function appSettings() {
+  if (D.prefs.stats === undefined) D.prefs.stats = true;
   const seg = (k, opts) => `<div class="seg2">${opts.map(([v, l]) => `<button data-k="${k}" data-v="${v}" class="${String(D.prefs[k]) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
   openSheet(`<h2>설정</h2>
     <div class="lbl">화면</div>${seg('theme', [['light', '☀️ 밝게'], ['dark', '🌙 어둡게'], ['auto', '📱 폰 따라']])}
     <div class="lbl">글자 크기</div>${seg('big', [[false, '보통'], [true, '크게']])}
+    <div class="lbl">사용 통계 보내기</div>${seg('stats', [[true, '보내기'], [false, '안 보내기']])}
+    <div class="mute" style="font-size:13px;margin:-2px 2px 4px">어떤 메뉴를 쓰는지 횟수만 보내요. 기록 내용은 보내지 않아요.</div>
     <a class="link" href="privacy.html" style="text-align:center;display:block;padding:8px;color:var(--mute);font-size:14px">개인정보처리방침</a>
     <button class="cta light" data-close>닫기</button>`);
   sheetCard.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
     const k = b.dataset.k, v = b.dataset.v;
-    D.prefs[k] = k === 'big' ? v === 'true' : v; save(); applyTheme();
+    D.prefs[k] = (k === 'big' || k === 'stats') ? v === 'true' : v; save(); applyTheme();
+    if (k === 'stats') window['ga-disable-' + GA_ID] = !D.prefs.stats;
     sheetCard.querySelectorAll(`[data-k="${k}"]`).forEach(x => x.classList.toggle('on', x === b));
   });
 }
@@ -773,7 +799,7 @@ function tapMode(el) {
 // ---------- 결과 (자동 저장) ----------
 function result(r, again) {
   const rec = { t: Date.now(), bpm: r.bpm, n: r.n, s: r.s, m: r.m, st: 'sleep' };
-  D.recs.push(rec); save();
+  D.recs.push(rec); save(); track('measure_done', { kind: 'breath', method: r.m || '' });
   const L = level(r.bpm), hn = D.hospital.name;
   openSheet(`
     <div class="res" style="background:${BG[L]}">
@@ -828,6 +854,7 @@ function kakaoPreview(text) {
   $('#kgo').onclick = () => { closeSheet(); kakaoSend(text); };
 }
 function kakaoSend(text) {
+  track('send_hospital', { via: 'kakao' });
   const ch = D.hospital.ch;
   if (A) {
     A.sendKakao(text, ch);
@@ -1074,7 +1101,7 @@ const IC_SCALE = `<svg class="ic-sc" viewBox="3.5 4.5 41 40"><defs>
 const ALARM_FEATS = ['breath', 'glu'];
 const featIc = (f, cls = 'fic') => f === 'breath' ? IC_SLEEP : f === 'heart' ? `<span class="${cls}">${IC_HEART}</span>` : f === 'wt' ? `<span class="${cls}">${IC_SCALE}</span>` : f === 'glu' ? `<span class="${cls}">${IC_DROP}</span>` : `<span class="${cls}">${FEATS[f].ic}</span>`;
 const logs = f => { const p = D.pet; p.logs = p.logs || {}; return (p.logs[f] = p.logs[f] || []); };
-function setFeat(f) { CAL.sel = ''; CAL.m = null; GV.end = 0; GV.span = 0; D.prefs.feat = MENU.includes(f) ? f : 'breath'; save(); paintFeat(); }
+function setFeat(f) { CAL.sel = ''; CAL.m = null; GV.end = 0; GV.span = 0; D.prefs.feat = MENU.includes(f) ? f : 'breath'; save(); paintFeat(); track('menu_open', { menu: D.prefs.feat }); }
 function paintFeat() { document.body.style.setProperty('--navy', FEATS[D.prefs.feat || 'breath'].color); }
 // 상태: [단계 0 좋음 / 1 주의 / 2 위험, 짧은 말, 할 일]
 function judge(f, v) {
@@ -1157,7 +1184,7 @@ function memoPage() {
     if (!v.trim() || v === open.orig) return false;
     const now = Date.now();
     if (open.id) { const m = D.memos.find(x => x.id === open.id); if (m) { m.text = v; m.u = now; } }
-    else D.memos.push({ id: now, t: now, u: now, text: v });
+    else { D.memos.push({ id: now, t: now, u: now, text: v }); track('record_save', { type: 'memo', edit: 0 }); }
     save(); if (!quiet) toast('저장했어요'); open.orig = v; return true;
   };
   // 메모장 크기: 키보드가 올라오면 저장·닫기 버튼까지 키보드 바로 위에 딱 들어오게
@@ -1689,7 +1716,7 @@ function addLog(f, past, after, edit) {
     if (er) { if (f === 'breath') er.bpm = Math.round(v); else { er.v = v; if (f !== 'glu') er.tag = tag; } er.t = t; (f === 'breath' ? D.recs : logs(f)).sort((a, b) => a.t - b.t); }
     else if (f === 'breath') { D.recs.push({ t, bpm: Math.round(v), s: 60, st: 'sleep', m: 'manual' }); D.recs.sort((a, b) => a.t - b.t); }
     else { logs(f).push({ t, v, tag }); logs(f).sort((a, b) => a.t - b.t); }
-    save(); closeSheet(); vibrate(30);
+    save(); closeSheet(); vibrate(30); track('record_save', { type: f, edit: er ? 1 : 0 });
     const j = judge(f, v); toast(j && j[0] ? `${fmt(f, v)}${F.unit} · ${j[1]}` : '저장했어요'); (after || home)();
   };
 }
@@ -1830,7 +1857,7 @@ const Exam = (() => {
     addHospWeight(x);
     D.exams = D.exams || [];
     const key = x.d + '|' + x.n;   // 같은 날 같은 환자 검사는 하나만 (여러 번 찍어도 중복 안 됨)
-    if (!D.exams.some(e => e.d + '|' + e.n === key)) { D.exams.push(x); D.exams.sort((a, b) => a.d < b.d ? -1 : 1); save(); return true; }
+    if (!D.exams.some(e => e.d + '|' + e.n === key)) { track('exam_received'); D.exams.push(x); D.exams.sort((a, b) => a.d < b.d ? -1 : 1); save(); return true; }
     return false;
   }
 
@@ -1980,5 +2007,5 @@ setTimeout(updateNotice, 1500);
 
 syncAlarms();
 takeShared();
-window.__mnc = { go, D, result, Exam, hospitalSet, showRecordQR, sendRecords, recordText, packRecords, openDrawer, petPicker, petEdit, appSettings }; // 화면 확인용
+window.__mnc = { go, D, setFeat, result, Exam, hospitalSet, showRecordQR, sendRecords, recordText, packRecords, openDrawer, petPicker, petEdit, appSettings }; // 화면 확인용
 })();
