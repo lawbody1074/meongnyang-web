@@ -2046,7 +2046,7 @@ window.__mncExam = () => Exam.fromApp();
 
 // ================= 앱 업데이트 안내 =================
 // 플레이스토어에 올린 가장 최신 앱 버전. 새 AAB를 올리고 승인되면 이 숫자만 올리면 됨.
-const LATEST_APP = '0.20';
+const LATEST_APP = '0.21';
 const PLAY = 'https://play.google.com/store/apps/details?id=com.lawbody.meongnyang';
 const verNum = v => String(v || '0').split('.').reduce((a, x, i) => a + (+x || 0) / Math.pow(1000, i), 0);
 function updateNotice() {
